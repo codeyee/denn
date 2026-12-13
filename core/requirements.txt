@@ -9,7 +9,7 @@ dj-database-url==2.3.0
 dj-rest-auth==7.0.1
 django-cors-headers==4.9.0
 django-redis==6.0.0
-Django==5.2.17
+Django==5.2.20
 djangorestframework==3.18.2
 djangorestframework_simplejwt==5.5.1
 drf-flex-fields==1.0.2
