@@ -5,7 +5,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.permissions import AllowAny
 from rest_framework.exceptions import ValidationError
 from secrets import randbelow
-from django.db.models import Q, Prefetch, Count, Subquery, Avg
+from django.db.models import Count, F, Prefetch, Q, Subquery, Window
+from django.db.models.functions import RowNumber
 from django.http import Http404
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiExample, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
@@ -50,6 +51,8 @@ from content.services.list_policy import (
 )
 
 from rest_flex_fields.views import FlexFieldsMixin
+
+LIST_ITEM_ORDER = ('list_order', '-added_at')
 
 @extend_schema_view(
     list=extend_schema(
@@ -151,6 +154,35 @@ class UserListViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
             filters['content_item__content_type'] = val.upper()
         return filters
 
+    def _requested_items_size(self):
+        try:
+            return int(self.request.query_params.get('items_size', '0'))
+        except (TypeError, ValueError):
+            return 0
+
+    @staticmethod
+    def _first_items_per_list(list_items, user, items_size):
+        """Keep only the items each list will serialize.
+
+        The rank runs on bare rows, so ratings, tracking and moderation are
+        read for the visible items instead of for the whole library.
+        """
+        visible_ids = (
+            list_items.filter(
+                user_list__in=UserList.objects.filter(accessible_lists_q(user)),
+            )
+            .annotate(
+                position=Window(
+                    RowNumber(),
+                    partition_by=F('user_list_id'),
+                    order_by=LIST_ITEM_ORDER,
+                )
+            )
+            .filter(position__lte=items_size)
+            .values('id')
+        )
+        return list_items.filter(id__in=visible_ids)
+
     def get_queryset(self):
         user = self.request.user
         if not user.is_authenticated:
@@ -183,11 +215,8 @@ class UserListViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
                 to_attr='member_ratings_prefetched',
             ),
         ]
-        items_size = self.request.query_params.get('items_size', '0')
-        try:
-            include_personal_state = user_list_id is not None or int(items_size) > 0
-        except (TypeError, ValueError):
-            include_personal_state = user_list_id is not None
+        items_size = self._requested_items_size()
+        include_personal_state = user_list_id is not None or items_size > 0
 
         include_items = include_personal_state or "items" in self.request.query_params.get(
             "expand", ""
@@ -212,7 +241,11 @@ class UserListViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
                 ),
             ])
 
-        items_qs = ListItem.objects.filter(**item_filters).select_related(
+        list_items = ListItem.objects.filter(**item_filters)
+        if user_list_id is None and items_size > 0:
+            list_items = self._first_items_per_list(list_items, user, items_size)
+
+        items_qs = list_items.select_related(
             'content_item',
             'content_item__season_detail__tv_show',
             'added_by',
@@ -220,10 +253,7 @@ class UserListViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
         items_qs = annotate_list_items_with_personal_tracking(
             items_qs,
             user,
-        ).order_by(
-            'list_order',
-            '-added_at',
-        )
+        ).order_by(*LIST_ITEM_ORDER)
 
         queryset = UserList.objects.filter(
             accessible_lists_q(user)
