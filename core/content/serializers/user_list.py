@@ -97,6 +97,10 @@ class UserListDetailSerializer(BaseFlexSerializer):
             'updated_at',
         ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._hydrated_source_data = None
+
     def get_members(self, obj):
         """Return all persisted memberships with their explicit roles."""
         memberships = getattr(obj, 'memberships_prefetched', None)
@@ -147,10 +151,7 @@ class UserListDetailSerializer(BaseFlexSerializer):
             return True
         return False
 
-    def get_items(self, obj):
-        from .list_item import ListItemSerializer
-        from content.services.source_data_orchestrator import fetch_bulk_source_data
-
+    def _visible_items(self, obj):
         # The view prefetches this relation in display order. Reordering here
         # would discard that cache and repeat every nested prefetch.
         items = obj.items.all()
@@ -163,16 +164,43 @@ class UserListDetailSerializer(BaseFlexSerializer):
                     items = items[:items_size]
             except (ValueError, TypeError):
                 pass
+        return items
 
+    def _source_data_cache(self, obj):
+        """Hydrate source data once for every list in the response.
+
+        A collection response must not wait for providers, so its stale rows
+        are served as they are and refreshed in the background.
+        """
+        from content.services.source_data_orchestrator import fetch_bulk_source_data
+
+        if self._hydrated_source_data is None:
+            is_collection = (
+                isinstance(self.parent, serializers.ListSerializer)
+                and self.parent.instance is not None
+            )
+            user_lists = self.parent.instance if is_collection else [obj]
+            content_items = {
+                item.content_item_id: item.content_item
+                for user_list in user_lists
+                for item in self._visible_items(user_list)
+            }
+            request = self.context.get('request')
+            self._hydrated_source_data = fetch_bulk_source_data(
+                list(content_items.values()),
+                country_code=request.query_params.get('country') if request else None,
+                stale_while_revalidate=is_collection,
+            )
+        return self._hydrated_source_data
+
+    def get_items(self, obj):
+        from .list_item import ListItemSerializer
+
+        items = self._visible_items(obj)
         child_context = {**self.context}
 
         if self._wants_source_data():
-            request = self.context.get('request')
-            country_code = request.query_params.get('country') if request else None
-            content_items = [item.content_item for item in items]
-            child_context['source_data_cache'] = fetch_bulk_source_data(
-                content_items, country_code=country_code,
-            )
+            child_context['source_data_cache'] = self._source_data_cache(obj)
 
         kwargs = {'context': child_context}
 

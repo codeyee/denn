@@ -58,7 +58,10 @@ The canonical `source_data` read path is local-first:
    from PostgreSQL.
 3. If local detail is stale, return it immediately with
    `is_stale=true` and schedule one bounded background refresh per
-   content set.
+   content set. The lists collection hydrates the visible items of every
+   list in one pass with this same rule. An item whose refresh returns no
+   payload (for example a season the provider removed) is not scheduled
+   again for one hour.
 4. If local detail is missing, call the proxy synchronously through its
    bulk endpoint.
 5. If a refresh succeeds, persist the refreshed detail and rebuild the

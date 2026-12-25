@@ -19,6 +19,7 @@ import time
 from typing import Any, Callable, Dict, List, Optional
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import close_old_connections
 
 from content.models import ContentItem
@@ -37,6 +38,11 @@ logger = logging.getLogger(__name__)
 _refresh_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='source-data-refresh')
 _refresh_lock = threading.Lock()
 _refreshing_ids: set[int] = set()
+
+# A provider that no longer has an item (a removed season answers 404) never
+# yields a payload to persist, so the row stays stale forever. Without a pause
+# every read would schedule the same failing calls again.
+FAILED_REFRESH_BACKOFF_SECONDS = 60 * 60
 
 
 _DETAIL_RELATED_NAMES = (
@@ -196,7 +202,8 @@ def _refresh_stale_items(item_ids: tuple[int, ...], country_code: Optional[str])
     close_old_connections()
     try:
         items = list(ContentItem.objects.filter(id__in=item_ids))
-        fetch_bulk_source_data(items, country_code=country_code)
+        results = fetch_bulk_source_data(items, country_code=country_code)
+        _back_off_failed_refreshes(item_ids, results)
     except Exception:
         logger.exception(
             'orchestrator_background_refresh_failed',
@@ -208,13 +215,36 @@ def _refresh_stale_items(item_ids: tuple[int, ...], country_code: Optional[str])
             _refreshing_ids.difference_update(item_ids)
 
 
+def _refresh_backoff_key(item_id: int) -> str:
+    return f'source-data-refresh-backoff:{item_id}'
+
+
+def _back_off_failed_refreshes(
+    item_ids: tuple[int, ...],
+    results: Dict[int, Dict[str, Any]],
+) -> None:
+    """Pause items whose refresh produced no new provider payload."""
+    failed = {
+        _refresh_backoff_key(item_id): True
+        for item_id in item_ids
+        if results.get(item_id, {}).get('is_stale', item_id not in results)
+    }
+    if failed:
+        cache.set_many(failed, FAILED_REFRESH_BACKOFF_SECONDS)
+
+
 def _schedule_stale_refresh(
     items: List[ContentItem],
     country_code: Optional[str],
 ) -> int:
+    if not items:
+        return 0
+    backed_off = cache.get_many([_refresh_backoff_key(item.id) for item in items])
     scheduled: list[int] = []
     with _refresh_lock:
         for item in items:
+            if _refresh_backoff_key(item.id) in backed_off:
+                continue
             if item.id not in _refreshing_ids:
                 _refreshing_ids.add(item.id)
                 scheduled.append(item.id)
