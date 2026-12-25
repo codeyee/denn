@@ -135,6 +135,15 @@ class OrchestratorRefreshBackoffTests(TestCase):
         self._refresh_with(None)
         self.assertEqual(self._schedule(), (0, 0))
 
+    def test_refresh_that_cannot_be_saved_is_not_scheduled_again(self):
+        with patch(
+            'content.services.source_data_orchestrator'
+            '.upsert_detail_with_moderation_hash',
+            side_effect=ValueError('bad payload'),
+        ):
+            self._refresh_with(MOVIE_MEMENTO)
+        self.assertEqual(self._schedule(), (0, 0))
+
     def test_successful_refresh_leaves_the_item_schedulable(self):
         self._refresh_with(MOVIE_MEMENTO)
         self.assertEqual(self._schedule(), (1, 1))
