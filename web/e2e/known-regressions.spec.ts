@@ -145,6 +145,38 @@ test("hover preview closes on scroll and stays aligned through resize @regressio
     .toBeGreaterThan(initialScrollY);
 });
 
+test("a hovered card downloads its detail only once @regression", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/search?q=phase");
+  const card = page.getByRole("link", {
+    name: "View details for Phase Zero Movie",
+  });
+  await expect(card.first()).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await request.post(`${fixtureUrl}/__fixture__/reset`);
+
+  await card.first().hover();
+  await page.waitForTimeout(600);
+  await card.last().click();
+  await expect(
+    page.getByText("Deterministic metadata for browser guardrails."),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  const recorded = await request.get(`${fixtureUrl}/__fixture__/requests`);
+  const requests = (await recorded.json()) as Array<{
+    method: string;
+    path: string;
+  }>;
+  expect(
+    requests.filter(
+      ({ method, path }) => method === "GET" && path === "/api/content/1/",
+    ),
+  ).toHaveLength(1);
+});
+
 for (const detailDelayMs of [500, 2_000, 6_500]) {
   test(`content navigation exposes feedback within 100ms with ${detailDelayMs}ms latency @regression`, async ({
     page,

@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 
+import { contentItemActions } from "@/lib/api";
 import { AUTH_ACCESS_COOKIE } from "@/lib/auth/constants";
 import { getApiUrl, getProxyApiUrl } from "@/lib/env";
 import type { SessionSnapshot } from "@/server/session";
@@ -205,7 +206,25 @@ export const prefetchContentDetailQueries = createIsomorphicFn()
     }
     return contentItem;
   })
-  .client(async () => undefined);
+  .client(async (
+    qc: QueryClient,
+    session: SessionSnapshot,
+    contentId: number,
+    country: string | null,
+  ) => {
+    // Not awaited: the page renders its skeleton at once and joins this
+    // request, instead of starting it after the skeleton's minimum time.
+    void qc.prefetchQuery({
+      queryKey: queryKeys.contentDetail.byId(
+        contentId,
+        session.user?.id ?? "anonymous",
+        country ?? undefined,
+      ),
+      queryFn: () => contentItemActions.get(contentId, country ?? undefined),
+      staleTime: 5 * 60_000,
+    });
+    return undefined;
+  });
 
 export async function prefetchPublicProfileQueries(
   qc: QueryClient,
