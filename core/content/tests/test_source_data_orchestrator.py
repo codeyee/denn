@@ -5,6 +5,7 @@ from contextlib import nullcontext
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -21,7 +22,11 @@ from content.services.local_content_store import (
 )
 from content.services.local_content_store.mappers.game import upsert as upsert_game
 from content.services.moderation_service import build_state_and_hash
-from content.services.source_data_orchestrator import fetch_bulk_source_data
+from content.services.source_data_orchestrator import (
+    _refresh_stale_items,
+    _schedule_stale_refresh,
+    fetch_bulk_source_data,
+)
 from content.tests.fixtures.payloads import GAME_RDR2, MOVIE_MEMENTO, TV_DEMON_SLAYER
 
 
@@ -96,6 +101,52 @@ class OrchestratorAllStaleTests(TestCase):
         self.assertTrue(results[item.id]['is_stale'])
         proxy.assert_not_called()
         schedule.assert_called_once()
+
+
+class OrchestratorRefreshBackoffTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.item = _ingest_movie('77')
+        _make_stale(self.item)
+        closer = patch(
+            'content.services.source_data_orchestrator.close_old_connections'
+        )
+        closer.start()
+        self.addCleanup(closer.stop)
+
+    def _refresh_with(self, payload):
+        with patch(
+            'content.services.source_data_orchestrator._proxy_fetch',
+            return_value={self.item.id: payload},
+        ):
+            _refresh_stale_items((self.item.id,), 'US')
+
+    def _schedule(self):
+        with patch(
+            'content.services.source_data_orchestrator._refresh_executor.submit'
+        ) as submit, patch(
+            'content.services.source_data_orchestrator._refreshing_ids', set()
+        ):
+            return _schedule_stale_refresh([self.item], 'US'), submit.call_count
+
+    def test_refresh_without_payload_is_not_scheduled_again(self):
+        self.assertEqual(self._schedule(), (1, 1))
+        self._refresh_with(None)
+        self.assertEqual(self._schedule(), (0, 0))
+
+    def test_refresh_that_cannot_be_saved_is_not_scheduled_again(self):
+        with patch(
+            'content.services.source_data_orchestrator'
+            '.upsert_detail_with_moderation_hash',
+            side_effect=ValueError('bad payload'),
+        ):
+            self._refresh_with(MOVIE_MEMENTO)
+        self.assertEqual(self._schedule(), (0, 0))
+
+    def test_successful_refresh_leaves_the_item_schedulable(self):
+        self._refresh_with(MOVIE_MEMENTO)
+        self.assertEqual(self._schedule(), (1, 1))
 
 
 class OrchestratorMissingTests(TestCase):
