@@ -177,6 +177,35 @@ test("a hovered card downloads its detail only once @regression", async ({
   ).toHaveLength(1);
 });
 
+test("a click without hover starts the detail download before the skeleton's minimum time @regression", async ({
+  page,
+}) => {
+  await page.goto("/search?q=phase");
+  const card = page.getByRole("link", {
+    name: "View details for Phase Zero Movie",
+  });
+  await expect(card).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  const clickedAt = await card.evaluate((element) => {
+    const now = performance.now();
+    (element as HTMLElement).click();
+    return now;
+  });
+  await expect(
+    page.getByText("Deterministic metadata for browser guardrails."),
+  ).toBeVisible();
+
+  const startedAt = await page.evaluate(
+    () =>
+      performance
+        .getEntriesByType("resource")
+        .find(({ name }) => /\/content\/1\/(\?|$)/.test(name))?.startTime,
+  );
+  expect(startedAt).toBeDefined();
+  expect((startedAt ?? Infinity) - clickedAt).toBeLessThan(150);
+});
+
 for (const detailDelayMs of [500, 2_000, 6_500]) {
   test(`content navigation exposes feedback within 100ms with ${detailDelayMs}ms latency @regression`, async ({
     page,

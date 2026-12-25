@@ -221,6 +221,8 @@ export const prefetchContentDetailQueries = createIsomorphicFn()
         country ?? undefined,
       ),
       queryFn: () => contentItemActions.get(contentId, country ?? undefined),
+      // The page joins this request, so its own `retry: false` does not apply.
+      retry: false,
       staleTime: 5 * 60_000,
     });
     return undefined;

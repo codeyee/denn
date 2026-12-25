@@ -41,6 +41,8 @@ export function usePrefetchContentDetail() {
       void qc.prefetchQuery({
         queryKey: queryKeys.contentDetail.byId(id, viewerId, country),
         queryFn: () => contentItemActions.get(id, country),
+        // The page joins this request, so its own `retry: false` does not apply.
+        retry: false,
         staleTime: 5 * 60_000,
       });
     },
