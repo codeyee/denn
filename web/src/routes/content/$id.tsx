@@ -13,19 +13,23 @@ import { ContentType, type ContentItem } from "@/lib/types";
 import { formatSeasonTitle } from "@/lib/utils/titleUtils";
 
 export const Route = createFileRoute("/content/$id")({
-  loader: async ({ context, params }) => {
+  loader: async ({ context, params, preload }) => {
     const contentId = Number.parseInt(params.id, 10);
     if (!Number.isFinite(contentId) || contentId <= 0) {
       throw redirect({ to: "/" });
     }
 
     const { moderationVisibilityEnabled } = context;
-    const initialContentItem = await prefetchContentDetailQueries(
-      context.queryClient,
-      context.session,
-      contentId,
-      context.country,
-    );
+    // The router preloads a link 50 ms after the pointer enters it. Cards wait
+    // 200 ms in `useHoverPrefetch`, so crossing a grid downloads nothing.
+    const initialContentItem = preload
+      ? undefined
+      : await prefetchContentDetailQueries(
+          context.queryClient,
+          context.session,
+          contentId,
+          context.country,
+        );
 
     return {
       contentId,
