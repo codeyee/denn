@@ -61,12 +61,19 @@ export function useAuth() {
   }, [logout, navigate, router]);
 
   const handleLogoutEverywhere = useCallback(async () => {
+    const next = router.state.location.href;
     try {
       await logoutEverywhere();
     } catch (error) {
-      // The session is gone: reloading it sends the user to the login page.
+      // The session is gone. The login page only opens once it is reloaded,
+      // and it has to say that the other sessions are still open.
       if (error instanceof AuthRequestError && error.status === 401) {
         await router.invalidate();
+        await navigate({
+          to: "/login",
+          search: { next, reason: "sign-out-everywhere" },
+          replace: true,
+        });
       }
       throw error;
     }
