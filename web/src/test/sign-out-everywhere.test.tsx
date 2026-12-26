@@ -1,42 +1,17 @@
 import {
-  act,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-} from "@testing-library/react";
-import type { ComponentType, ReactNode } from "react";
+  type AnyRouter,
+  createMemoryHistory,
+  createRootRouteWithContext,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const router = vi.hoisted(() => ({
-  navigate: vi.fn(),
-  invalidate: vi.fn(),
-  search: {} as Record<string, unknown>,
+vi.mock("@/components/auth/AuthShell", () => ({
+  AuthShell: ({ children }: { children: ReactNode }) => children,
 }));
-
-vi.mock("@tanstack/react-router", () => ({
-  createFileRoute: () => (options: object) => ({
-    options,
-    useSearch: () => router.search,
-  }),
-  Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
-  redirect: vi.fn(),
-  useNavigate: () => router.navigate,
-  useRouter: () => ({
-    invalidate: router.invalidate,
-    state: { location: { href: "/settings" } },
-  }),
-}));
-
-const passthrough = vi.hoisted(
-  () =>
-    ({ children }: { children: ReactNode }) =>
-      children,
-);
-vi.mock("@/components/common/providers/ProtectedRoute", () => ({
-  ProtectedRoute: passthrough,
-}));
-vi.mock("@/components/auth/AuthShell", () => ({ AuthShell: passthrough }));
 vi.mock("@/components/layout/Navbar", () => ({ Navbar: () => null }));
 vi.mock("@/components/layout/Footer", () => ({ Footer: () => null }));
 vi.mock("@/components/pages/SettingsPage/AdultContentPreference", () => ({
@@ -46,74 +21,143 @@ vi.mock("@/components/pages/SettingsPage/DynamicCollectionsPreference", () => ({
   DynamicCollectionsPreference: () => null,
 }));
 
-import { useAuth } from "@/hooks/useAuth";
 import { AuthRequestError } from "@/lib/auth/client";
 import { Route as LoginRoute } from "@/routes/login";
 import { Route as SettingsRoute } from "@/routes/settings";
 import { useAuthStore } from "@/stores/auth-store";
 
 const FAILED = "Could not sign out from all sessions. Please try again.";
+const NOTICE = /^Your session expired before we could sign out/;
+const user = { id: 1, username: "alice", email: "alice@example.test" };
 const logoutEverywhere = vi.fn<() => Promise<void>>();
+const login = vi.fn<(email: string, password: string) => Promise<void>>();
 
-function renderRoute(route: { options: { component?: unknown } }) {
-  const Component = route.options.component as ComponentType;
-  return render(<Component />);
+let signedIn: boolean;
+
+// The real routes and guards, under a root that resolves the session on every
+// load, as the app's root route does.
+function renderApp(path: string) {
+  const root = createRootRouteWithContext()({
+    beforeLoad: () => ({
+      session: signedIn
+        ? { isAuthenticated: true, resolution: "authenticated", user }
+        : { isAuthenticated: false, resolution: "anonymous", user: null },
+    }),
+  });
+  const routes = [
+    { route: LoginRoute, path: "/login" },
+    { route: SettingsRoute, path: "/settings" },
+  ].map(({ route, path }) =>
+    route.update({ id: path, path, getParentRoute: () => root } as never),
+  );
+  const router: AnyRouter = createRouter({
+    routeTree: root.addChildren(routes as never),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  } as never);
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+async function clickLogoutEverywhere() {
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Logout everywhere" }),
+  );
+}
+
+async function submitLogin() {
+  fireEvent.change(await screen.findByLabelText("Email"), {
+    target: { value: user.email },
+  });
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "password" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
 }
 
 describe("sign out everywhere", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    router.search = {};
-    useAuthStore.setState({ logoutEverywhere, error: null, isLoading: false });
-  });
-
-  it("reloads the session, then explains on the login page, on a 401", async () => {
-    const failure = new AuthRequestError("Your session expired.", 401);
-    logoutEverywhere.mockRejectedValue(failure);
-    const { result } = renderHook(() => useAuth());
-
-    await act(() =>
-      expect(result.current.logoutEverywhere()).rejects.toBe(failure),
-    );
-
-    expect(router.navigate).toHaveBeenCalledExactlyOnceWith({
-      to: "/login",
-      search: { next: "/settings", reason: "sign-out-everywhere" },
-      replace: true,
+    vi.stubGlobal("scrollTo", vi.fn());
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    signedIn = true;
+    useAuthStore.setState({
+      user,
+      isAuthenticated: true,
+      isLoading: false,
+      error: null,
+      sessionResolution: "authenticated",
+      login,
+      logoutEverywhere,
     });
-    expect(router.invalidate.mock.invocationCallOrder[0]).toBeLessThan(
-      router.navigate.mock.invocationCallOrder[0]!,
+  });
+
+  it("explains an expired session on login and returns to settings", async () => {
+    logoutEverywhere.mockImplementation(async () => {
+      signedIn = false;
+      throw new AuthRequestError("Your session expired.", 401);
+    });
+    login.mockImplementation(async () => {
+      signedIn = true;
+    });
+    const router = renderApp("/settings");
+
+    await clickLogoutEverywhere();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(NOTICE);
+    await waitFor(() => expect(router.state.status).toBe("idle"));
+    expect(router.state.location.pathname).toBe("/login");
+    expect(router.state.location.search).toEqual({
+      next: "/settings",
+      reason: "sign-out-everywhere",
+    });
+
+    await submitLogin();
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings"),
     );
   });
 
-  it("keeps the user on settings with the error on a 502", async () => {
+  it("keeps the user on settings with any other error", async () => {
     logoutEverywhere.mockRejectedValue(new AuthRequestError(FAILED, 502));
-    renderRoute(SettingsRoute);
+    const router = renderApp("/settings");
 
-    fireEvent.click(screen.getByRole("button", { name: "Logout everywhere" }));
+    await clickLogoutEverywhere();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(FAILED);
-    expect(router.invalidate).not.toHaveBeenCalled();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.state.location.pathname).toBe("/settings");
   });
 
-  it("shows the notice on the login page only for that reason", () => {
-    const { unmount } = renderRoute(LoginRoute);
+  it("ignores an unknown reason", async () => {
+    signedIn = false;
+    renderApp("/login?reason=other");
+
+    await screen.findByRole("button", { name: "Sign In" });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    unmount();
-
-    router.search = { reason: "sign-out-everywhere" };
-    renderRoute(LoginRoute);
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Your session expired before we could sign out your other sessions.",
-    );
   });
 
-  it("shows a login error instead of the notice", () => {
-    router.search = { reason: "sign-out-everywhere" };
-    useAuthStore.setState({ error: "Invalid credentials" });
-    renderRoute(LoginRoute);
+  it("replaces the notice with a login error, and hides it while signing in", async () => {
+    signedIn = false;
+    let fail!: () => void;
+    login.mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => {
+            useAuthStore.setState({ error: "Invalid credentials" });
+            reject(new Error("Invalid credentials"));
+          };
+        }),
+    );
+    renderApp("/login?reason=sign-out-everywhere");
+    expect(await screen.findByRole("alert")).toHaveTextContent(NOTICE);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Invalid credentials");
+    await submitLogin();
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+    );
+
+    fail();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Invalid credentials",
+    );
   });
 });

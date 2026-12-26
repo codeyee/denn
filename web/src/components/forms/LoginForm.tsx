@@ -30,7 +30,7 @@ export function LoginForm({ next, notice }: LoginFormProps) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     mode: "onTouched",
@@ -42,7 +42,7 @@ export function LoginForm({ next, notice }: LoginFormProps) {
     };
   }, [clearError]);
 
-  const message = error ?? notice;
+  const message = error ?? (isSubmitting ? undefined : notice);
 
   const onSubmit = async (data: LoginFormData) => {
     try {

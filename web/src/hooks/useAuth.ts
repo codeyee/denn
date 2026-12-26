@@ -65,15 +65,15 @@ export function useAuth() {
     try {
       await logoutEverywhere();
     } catch (error) {
-      // The session is gone. The login page only opens once it is reloaded,
-      // and it has to say that the other sessions are still open.
+      // The session is gone: the login page has to say that the other sessions
+      // are still open.
       if (error instanceof AuthRequestError && error.status === 401) {
-        await router.invalidate();
         await navigate({
           to: "/login",
           search: { next, reason: "sign-out-everywhere" },
           replace: true,
         });
+        await router.invalidate();
       }
       throw error;
     }
