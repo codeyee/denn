@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { ProtectedRoute } from "@/components/common/providers/ProtectedRoute";
 import { Button } from "@/components/common/ui/Button";
@@ -23,6 +24,20 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsRoute() {
   const { user, logout, logoutEverywhere } = useAuth();
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  const handleLogoutEverywhere = async () => {
+    setSignOutError(null);
+    try {
+      await logoutEverywhere();
+    } catch (error) {
+      setSignOutError(
+        error instanceof Error
+          ? error.message
+          : "Could not sign out from all sessions. Please try again.",
+      );
+    }
+  };
 
   return (
     <ProtectedRoute>
@@ -61,10 +76,18 @@ function SettingsRoute() {
               <Button onClick={logout} variant="destructive">
                 Logout
               </Button>
-              <Button onClick={logoutEverywhere} variant="outline">
+              <Button onClick={handleLogoutEverywhere} variant="outline">
                 Logout everywhere
               </Button>
             </div>
+            {signOutError && (
+              <p
+                role="alert"
+                className="mt-4 rounded-lg bg-red-500/12 p-3 text-sm text-red-200 ring-1 ring-inset ring-red-400/35"
+              >
+                {signOutError}
+              </p>
+            )}
           </Card>
         </main>
         <Footer />

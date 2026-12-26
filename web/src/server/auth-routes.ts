@@ -9,7 +9,8 @@ import {
   clearAuthCookies,
   extractUpstreamCookie,
   getAccessToken,
-  getRefreshToken,
+  getSettledRefreshToken,
+  refreshAuthCookies,
   setAuthCookies,
 } from "@/server/auth-cookies";
 import { getLogicalRequestId } from "@/server/proxy";
@@ -135,34 +136,91 @@ export async function createAuthenticatedSession(
 }
 
 export async function destroyAuthenticatedSession(everywhere: boolean) {
-  const access = getAccessToken();
-  const refresh = getRefreshToken();
-  const endpoint = everywhere ? "logout-all" : "logout";
+  return everywhere ? signOutEverywhere() : signOut();
+}
 
+async function signOut() {
   try {
-    if (access) {
-      await fetch(`${getApiUrl()}/auth/${endpoint}/`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${access}`,
-          "Content-Type": "application/json",
-          "X-Request-Id": getLogicalRequestId(),
-        },
-        body: JSON.stringify(refresh ? { refresh } : {}),
-        cache: "no-store",
-        signal: AbortSignal.timeout(3_000),
-      });
+    const refresh = await getSettledRefreshToken();
+    if (refresh) {
+      // The refresh token is the credential here: the access token expires
+      // after an hour, and logout has to work after that too.
+      const response = await postToCore("logout", { refresh });
+      if (!response.ok) logSignOutFailure("logout", response.status);
     }
+  } catch (error) {
+    logSignOutFailure("logout", error);
   } finally {
     clearAuthCookies();
   }
+  return jsonResponse({ detail: "Successfully signed out." }, 200);
+}
 
+// Unlike signOut, this reports a failure and keeps the cookies: the user has to
+// know that the other sessions are still open, and be able to try again.
+async function signOutEverywhere() {
+  try {
+    const current = getAccessToken();
+    let response = current
+      ? await postToCore("logout-all", {}, current)
+      : null;
+    if (!response || response.status === 401) {
+      const renewed = await refreshAuthCookies();
+      response = renewed ? await postToCore("logout-all", {}, renewed) : null;
+    }
+    if (!response) {
+      return jsonResponse(
+        {
+          error: "SESSION_EXPIRED",
+          detail:
+            "Your session expired. Log in again to sign out everywhere.",
+        },
+        401,
+      );
+    }
+    if (response.ok) {
+      clearAuthCookies();
+      return jsonResponse({ detail: "Signed out from all sessions." }, 200);
+    }
+    logSignOutFailure("logout-all", response.status);
+  } catch (error) {
+    logSignOutFailure("logout-all", error);
+  }
   return jsonResponse(
     {
-      detail: everywhere
-        ? "Signed out from all sessions."
-        : "Successfully signed out.",
+      error: "LOGOUT_ALL_FAILED",
+      detail: "Could not sign out from all sessions. Please try again.",
     },
-    200,
+    502,
+  );
+}
+
+function postToCore(
+  endpoint: "logout" | "logout-all",
+  body: Record<string, string>,
+  access?: string,
+) {
+  return fetch(`${getApiUrl()}/auth/${endpoint}/`, {
+    method: "POST",
+    headers: {
+      ...(access ? { Authorization: `Bearer ${access}` } : {}),
+      "Content-Type": "application/json",
+      "X-Request-Id": getLogicalRequestId(),
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+    signal: AbortSignal.timeout(3_000),
+  });
+}
+
+function logSignOutFailure(endpoint: string, cause: unknown) {
+  console.error(
+    JSON.stringify({
+      level: "error",
+      msg: "sign_out_failed",
+      request_id: getLogicalRequestId(),
+      endpoint,
+      error: cause instanceof Error ? cause.name : String(cause),
+    }),
   );
 }

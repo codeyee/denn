@@ -2,6 +2,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback } from "react";
 
+import { AuthRequestError } from "@/lib/auth/client";
 import { normalizeInternalRedirectTarget } from "@/lib/auth/redirect";
 
 export function useAuth() {
@@ -60,7 +61,15 @@ export function useAuth() {
   }, [logout, navigate, router]);
 
   const handleLogoutEverywhere = useCallback(async () => {
-    await logoutEverywhere();
+    try {
+      await logoutEverywhere();
+    } catch (error) {
+      // The session is gone: reloading it sends the user to the login page.
+      if (error instanceof AuthRequestError && error.status === 401) {
+        await router.invalidate();
+      }
+      throw error;
+    }
     await navigate({ to: "/" });
     await router.invalidate();
   }, [logoutEverywhere, navigate, router]);
