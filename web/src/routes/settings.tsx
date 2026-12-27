@@ -77,7 +77,11 @@ function SettingsRoute() {
             <DynamicCollectionsPreference />
 
             <div className="mt-8 flex flex-wrap gap-3 border-t border-gray-700 pt-6">
-              <Button onClick={logout} variant="destructive">
+              <Button
+                onClick={logout}
+                variant="destructive"
+                disabled={isSigningOut}
+              >
                 Logout
               </Button>
               <Button
