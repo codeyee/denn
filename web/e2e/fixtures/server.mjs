@@ -18,6 +18,12 @@ const user = {
   bio: "Stories across every medium.",
   avatar_url: "",
 };
+const secondUser = {
+  ...user,
+  id: 2,
+  username: "second-fixture",
+  email: "second@example.test",
+};
 const now = "2026-07-23T12:00:00Z";
 const movie = {
   id: "101",
@@ -572,6 +578,21 @@ const core = createServer(async (request, response) => {
   if (url.pathname === "/api/auth/login/" && request.method === "POST") {
     const body = await readJson(request);
     if (
+      body.email === secondUser.email &&
+      body.password === "fixture-password"
+    ) {
+      return json(
+        response,
+        200,
+        {
+          user: secondUser,
+          access: "second-access",
+          refresh: "second-refresh",
+        },
+        headers,
+      );
+    }
+    if (
       body.email !== "phase0@example.test" ||
       body.password !== "fixture-password"
     ) {
@@ -588,6 +609,9 @@ const core = createServer(async (request, response) => {
     const authorization = request.headers.authorization ?? "";
     if (authorization === "Bearer expired-access") {
       return json(response, 401, { detail: "expired" }, headers);
+    }
+    if (authorization === "Bearer second-access") {
+      return json(response, 200, secondUser, headers);
     }
     if (request.method === "PATCH") {
       const body = await readJson(request);
@@ -784,6 +808,19 @@ const core = createServer(async (request, response) => {
     );
   }
   if (url.pathname === "/api/content/lists/") {
+    if (request.headers.authorization === "Bearer second-access") {
+      return json(
+        response,
+        200,
+        {
+          metadata: { ...pagination, count: 1 },
+          results: [
+            { ...list, id: 9, name: "Second Account List", owner: secondUser },
+          ],
+        },
+        headers,
+      );
+    }
     return json(
       response,
       200,

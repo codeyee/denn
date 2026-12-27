@@ -476,6 +476,63 @@ test("logout everywhere clears the local session and reaches the blacklist endpo
   );
 });
 
+test("a second account in the same tab starts without the data of the first", async ({
+  context,
+  page,
+}) => {
+  await authenticate(context);
+  await page.goto("/");
+  await expect(page.getByText("Phase 0 Fixture List").first()).toBeVisible();
+
+  // Client navigation only: a page load would empty the memory by itself.
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+  await page
+    .getByRole("button", { name: "Open @phase0-fixture menu" })
+    .click();
+  await page.getByRole("menuitem", { name: /log ?out/i }).click();
+  await page.getByRole("link", { name: "Login" }).click();
+
+  // Hold the new lists, so anything shown before them comes from memory.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/core/content/lists/?*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const requested = page.waitForRequest("**/api/core/content/lists/?*");
+  await page.getByLabel("Email").fill("second@example.test");
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill(fixtureUser.password);
+  await page.getByRole("button", { name: "Sign In" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Your Denn home" }),
+  ).toBeAttached();
+  await requested;
+  await expect(page.getByText("Phase 0 Fixture List")).toHaveCount(0);
+  release();
+  await expect(page.getByText("Second Account List").first()).toBeVisible();
+  expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
+});
+
+test("a page reloads for the account that another tab signed in", async ({
+  context,
+  page,
+}) => {
+  await authenticate(context);
+  await page.goto("/content/1");
+  await expect(page.getByRole("link", { name: "Login" })).toHaveCount(0);
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+
+  await authenticate(context, "second-access");
+  await page.getByRole("link", { name: "Denn home" }).click();
+
+  await expect(page.getByText("Second Account List").first()).toBeVisible();
+  await expect(page.getByText("Phase 0 Fixture List")).toHaveCount(0);
+  expect(await page.evaluate(() => "sameDocument" in window)).toBe(false);
+});
+
 test("one navigation keeps a bounded request id across web, core and proxy", async ({
   context,
   page,
