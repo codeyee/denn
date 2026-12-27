@@ -9,6 +9,7 @@ from content.models import ListItem, UserList, Rating, UserContentTracking
 from content.moderation.summary import latest_moderation_prefetch
 from content.serializers import ListItemSerializer, ListItemCreateSerializer
 from content.services.source_data_orchestrator import fetch_bulk_source_data
+from content.utils import request_wants_source_data
 from content.services import (
     annotate_items_with_ratings,
     apply_query,
@@ -204,13 +205,6 @@ class ListItemViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
             action = ListAction.VIEW
         return [IsAuthenticated(), ListActionPermission(action)]
 
-    def _get_member_ids_for_list(self, list_id):
-        """
-        Return all member ids (including owner) for the given list.
-        Used for annotating list_rating consistently with serializer logic.
-        """
-        return effective_member_ids(list_id)
-
     def get_queryset(self):
         from django.db.models import Q
         list_id = self.kwargs.get('list_pk')
@@ -227,7 +221,7 @@ class ListItemViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
             is_active=True,
         ).select_related('user').order_by('-created_at')
 
-        member_ids = self._get_member_ids_for_list(list_id)
+        member_ids = effective_member_ids(list_id)
 
         qs = ListItem.objects.filter(
             user_list_id=list_id,
@@ -286,16 +280,6 @@ class ListItemViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
         except UserList.DoesNotExist:
             return None
 
-    def _wants_source_data(self, request):
-        if request.query_params.get('include_source_data', '').lower() in ('true', '1'):
-            return True
-        if request.query_params.get('source_fields'):
-            return True
-        expand = request.query_params.get('expand', '')
-        if 'content_item' in expand or 'source_data' in expand:
-            return True
-        return False
-
     @staticmethod
     def _read_only_dynamic_list(user_list):
         if user_list.list_type != UserList.ListType.DYNAMIC:
@@ -328,7 +312,7 @@ class ListItemViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
 
         context = self.get_serializer_context()
 
-        if self._wants_source_data(request):
+        if request_wants_source_data(request):
             country_code = request.query_params.get('country')
             content_items = [item.content_item for item in items_to_serialize]
             context['source_data_cache'] = fetch_bulk_source_data(

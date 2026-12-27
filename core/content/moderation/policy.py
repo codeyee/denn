@@ -48,20 +48,6 @@ class PolicyThresholds:
             object.__setattr__(self, name, _validated_threshold(name, getattr(self, name)))
 
 
-class PolicyInput(NamedTuple):
-    """Leaf inputs the composer consumes.
-
-    `provider_explicit` is the provider's affirmative explicit/adult flag:
-    True is the authoritative hard override; False or None never certifies
-    safety (provider false negatives are expected and untrusted).
-    """
-
-    provider_explicit: bool | None
-    safe: float | None
-    explicit: float | None
-    review: float | None
-
-
 class PolicyResult(NamedTuple):
     """Typed decision and reason; no mutation, no persistence, no Jev call."""
 

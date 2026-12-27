@@ -22,7 +22,7 @@ class BulkCheckItemInputSerializer(serializers.Serializer):
     def validate_source_api(self, value):
         """Validate and normalize source_api to lowercase."""
         normalized = value.lower()
-        valid_choices = ['tmdb', 'igdb', 'spotify', 'openlibrary']
+        valid_choices = ContentItem.SourceAPI.values
         if normalized not in valid_choices:
             raise serializers.ValidationError(
                 f"Invalid source_api. Must be one of: {', '.join(valid_choices)}"
@@ -32,7 +32,7 @@ class BulkCheckItemInputSerializer(serializers.Serializer):
     def validate_content_type(self, value):
         """Validate and normalize content_type to uppercase."""
         normalized = value.upper()
-        valid_choices = ['MOVIE', 'TV_SHOW', 'SEASON', 'GAME', 'ALBUM', 'BOOK']
+        valid_choices = ContentItem.ContentType.values
         if normalized not in valid_choices:
             raise serializers.ValidationError(
                 f"Invalid content_type. Must be one of: {', '.join(valid_choices)}"
