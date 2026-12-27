@@ -69,6 +69,35 @@ def serialize_safety_list(value: Any) -> List[Any]:
     return deepcopy(value) if isinstance(value, list) else []
 
 
+def serialize_screen_head(
+    content_item: ContentItem,
+    detail,
+    content_type: str,
+) -> Dict[str, Any]:
+    """Build the leading keys shared by the movie and tv_show payloads."""
+    payload: Dict[str, Any] = {
+        'id': content_item.external_id,
+        'type': content_type,
+        'title': detail.title,
+        'original_title': detail.original_title,
+    }
+
+    if detail.imdb_id:
+        payload['imdb_id'] = detail.imdb_id
+    if detail.tagline:
+        payload['tagline'] = detail.tagline
+    if detail.description:
+        payload['description'] = detail.description
+    if detail.image_url:
+        payload['image_url'] = detail.image_url
+    rd = serialize_release_date(detail.release_date)
+    if rd:
+        payload['release_date'] = rd
+    if detail.status:
+        payload['status'] = detail.status
+    return payload
+
+
 def add_safety_metadata(payload: Dict[str, Any], detail) -> None:
     """Round-trip TMDB safety fields, omitting the unknown (None) and empty ones."""
     if detail.adult is not None:
@@ -77,7 +106,3 @@ def add_safety_metadata(payload: Dict[str, Any], detail) -> None:
         values = serialize_safety_list(getattr(detail, field))
         if values:
             payload[field] = values
-
-
-def drop_none(d: Dict[str, Any]) -> Dict[str, Any]:
-    return {k: v for k, v in d.items() if v is not None and v != ''}

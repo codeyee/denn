@@ -8,16 +8,12 @@ REDIS_CONFIG = {
     'TIMEOUT': 3600,
 }
 
-FALLBACK_CONFIG = {
+LOCMEM_CONFIG = {
     'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
     'LOCATION': 'unique-snowflake',
     'TIMEOUT': 3600,
 }
 
 CACHES = {
-    'default': REDIS_CONFIG,
-    'fallback': FALLBACK_CONFIG,
+    'default': REDIS_CONFIG if os.getenv('REDIS_URL') else LOCMEM_CONFIG,
 }
-
-if not os.getenv('REDIS_URL'):
-    CACHES['default'] = CACHES['fallback']

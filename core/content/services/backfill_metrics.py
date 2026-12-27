@@ -2,8 +2,6 @@
 
 Framework-independent: published TypeSafe pricing plus its provenance and a
 validated operator rate override. No Django, ORM, network, or Jev calls.
-Item accounting, retry bounds, and summary serialization follow in the next
-stacked slice; the full draft is preserved out of tree until then.
 """
 from __future__ import annotations
 

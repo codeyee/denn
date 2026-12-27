@@ -45,13 +45,6 @@ def _bounded_cache_status(value: Optional[str]) -> Optional[str]:
     return normalized if normalized in {"HIT", "MISS", "STALE", "BYPASS"} else None
 
 
-class ProxyAPIError(Exception):
-    def __init__(self, status_code: int, message: str):
-        self.status_code = status_code
-        self.message = message
-        super().__init__(f"Proxy API error {status_code}: {message}")
-
-
 class ProxyAPIClient:
     """HTTP client for the Go proxy microservice."""
 
@@ -190,50 +183,3 @@ class ProxyAPIClient:
             if isinstance(result, list):
                 all_results.extend(result)
         return all_results
-
-    # ── Search endpoints (query param is "q") ─────────────────────────
-
-    def search_movies(self, q: str, page: int = 1, limit: int = 20) -> Optional[Dict[str, Any]]:
-        return self._get("/movies", params={"q": q, "page": page, "limit": limit})
-
-    def search_tv_shows(self, q: str, page: int = 1, limit: int = 20) -> Optional[Dict[str, Any]]:
-        return self._get("/tv-shows", params={"q": q, "page": page, "limit": limit})
-
-    def search_games(self, q: str, page: int = 1, limit: int = 20) -> Optional[Dict[str, Any]]:
-        return self._get("/games", params={"q": q, "page": page, "limit": limit})
-
-    def search_albums(self, q: str, page: int = 1, limit: int = 20) -> Optional[Dict[str, Any]]:
-        return self._get("/albums", params={"q": q, "page": page, "limit": limit})
-
-    def search_books(self, q: str, page: int = 1, limit: int = 20) -> Optional[Dict[str, Any]]:
-        return self._get("/books", params={"q": q, "page": page, "limit": limit})
-
-    # ── Trending endpoints ────────────────────────────────────────────
-
-    def trending_movies(self, page: int = 1, limit: int = 20) -> Optional[Dict[str, Any]]:
-        return self._get("/movies/trending", params={"page": page, "limit": limit})
-
-    def trending_tv_shows(self, page: int = 1, limit: int = 20) -> Optional[Dict[str, Any]]:
-        return self._get("/tv-shows/trending", params={"page": page, "limit": limit})
-
-    def trending_games(self, page: int = 1, limit: int = 20) -> Optional[Dict[str, Any]]:
-        return self._get("/games/trending", params={"page": page, "limit": limit})
-
-    def trending_albums(self, page: int = 1, limit: int = 20) -> Optional[Dict[str, Any]]:
-        return self._get("/albums/trending", params={"page": page, "limit": limit})
-
-    def trending_books(self, page: int = 1, limit: int = 20) -> Optional[Dict[str, Any]]:
-        return self._get("/books/trending", params={"page": page, "limit": limit})
-
-    # ── Aggregate endpoints ───────────────────────────────────────────
-
-    def search(self, q: str, page: int = 1, limit: int = 20, types: Optional[str] = None) -> Optional[Dict[str, Any]]:
-        params: Dict[str, Any] = {"q": q, "page": page, "limit": limit}
-        if types:
-            params["types"] = types
-        return self._get("/search", params=params)
-
-    # ── Health ────────────────────────────────────────────────────────
-
-    def health(self) -> Optional[Dict[str, Any]]:
-        return self._get("/health", timeout=5)

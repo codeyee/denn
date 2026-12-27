@@ -27,6 +27,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from content.models import ContentItem
 from content.services.local_content_store import ensure_content_detail
+from content.services.local_content_store.refresh_policy import DETAIL_RELATED_NAME
 
 
 logger = logging.getLogger(__name__)
@@ -35,14 +36,6 @@ logger = logging.getLogger(__name__)
 _DEFAULT_LIMIT = 500
 _DEFAULT_WORKERS = 4
 _VALID_TYPES = [c.value for c in ContentItem.ContentType]
-_DETAIL_RELATED = {
-    ContentItem.ContentType.MOVIE: 'movie_detail',
-    ContentItem.ContentType.TV_SHOW: 'tv_show_detail',
-    ContentItem.ContentType.SEASON: 'season_detail',
-    ContentItem.ContentType.ALBUM: 'album_detail',
-    ContentItem.ContentType.GAME: 'game_detail',
-    ContentItem.ContentType.BOOK: 'book_detail',
-}
 
 
 @dataclass
@@ -173,9 +166,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def _select_missing_detail(content_type: str, limit: int) -> List[ContentItem]:
-        related = _DETAIL_RELATED.get(content_type)
-        if not related:
-            return []
+        related = DETAIL_RELATED_NAME[content_type]
         qs = (
             ContentItem.objects
             .filter(content_type=content_type, **{f'{related}__isnull': True})
@@ -184,7 +175,4 @@ class Command(BaseCommand):
         return list(qs)
 
     def _log(self, stats: _TypeStats) -> None:
-        try:
-            self.stdout.write(json.dumps(stats.as_event(), separators=(',', ':')))
-        except Exception:
-            self.stdout.write(str(stats.as_event()))
+        self.stdout.write(json.dumps(stats.as_event(), separators=(',', ':')))
