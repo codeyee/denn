@@ -3,7 +3,6 @@ package service
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"io"
 	"net/http"
 	"testing"
@@ -12,43 +11,18 @@ import (
 	"github.com/codeyee/denn-proxy/internal/clients"
 	tmdbclient "github.com/codeyee/denn-proxy/internal/providers/tmdb"
 	"github.com/codeyee/denn-proxy/internal/services/tmdb"
+	"github.com/codeyee/denn-proxy/internal/testutil"
 )
-
-type mockRoundTripper struct {
-	roundTripFunc func(*http.Request) (*http.Response, error)
-}
-
-func (m *mockRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
-	return m.roundTripFunc(req)
-}
 
 func newTestService(handler func(*http.Request) (*http.Response, error), opts ...clients.ClientOption) *Service {
 	httpClient := &http.Client{
-		Transport: &mockRoundTripper{roundTripFunc: handler},
+		Transport: testutil.RoundTripFunc(handler),
 		Timeout:   10 * time.Second,
 	}
 
 	all := append([]clients.ClientOption{clients.WithHTTPClient(httpClient)}, opts...)
 	tmdbClient := tmdbclient.NewClient("test-api-key", clients.NoOpCache{}, all...)
 	return NewService(tmdbClient)
-}
-
-func makeJSONResponse(statusCode int, body interface{}) (*http.Response, error) {
-	var bodyBytes []byte
-	var err error
-
-	if body != nil {
-		bodyBytes, err = json.Marshal(body)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	return &http.Response{
-		StatusCode: statusCode,
-		Body:       io.NopCloser(bytes.NewBuffer(bodyBytes)),
-		Header:     make(http.Header),
-	}, nil
 }
 
 func stringPtr(s string) *string {
@@ -87,7 +61,7 @@ func TestSearchMovies(t *testing.T) {
 		if req.URL.Query().Get("include_adult") != "false" {
 			t.Errorf("expected include_adult=false, got %s", req.URL.Query().Get("include_adult"))
 		}
-		return makeJSONResponse(200, mockResponse)
+		return testutil.JSONResponse(200, mockResponse), nil
 	})
 
 	result, err := service.SearchMovies(context.Background(), "test", 1, 20)
@@ -118,7 +92,7 @@ func TestSearchMoviesAllowsFlaggedResultsAfterExplicitOptIn(t *testing.T) {
 		if req.URL.Query().Get("include_adult") != "true" {
 			t.Errorf("expected include_adult=true, got %s", req.URL.Query().Get("include_adult"))
 		}
-		return makeJSONResponse(http.StatusOK, mockResponse)
+		return testutil.JSONResponse(http.StatusOK, mockResponse), nil
 	})
 
 	result, err := service.SearchMoviesWithAdult(context.Background(), "test", 1, 20, true)
@@ -143,7 +117,7 @@ func TestGetMovieComplete(t *testing.T) {
 		if req.URL.Path != "/3/movie/1" {
 			t.Errorf("expected path /3/movie/1, got %s", req.URL.Path)
 		}
-		return makeJSONResponse(200, mockResponse)
+		return testutil.JSONResponse(200, mockResponse), nil
 	})
 
 	result, err := service.GetMovieComplete(context.Background(), 1, "US")
@@ -187,7 +161,7 @@ func TestGetPopularMovies(t *testing.T) {
 		if req.URL.Path != "/3/movie/popular" {
 			t.Errorf("expected path /3/movie/popular, got %s", req.URL.Path)
 		}
-		return makeJSONResponse(200, mockResponse)
+		return testutil.JSONResponse(200, mockResponse), nil
 	})
 
 	result, err := service.GetPopularMovies(context.Background(), 1, 20)
@@ -225,7 +199,7 @@ func TestGetTVShowComplete(t *testing.T) {
 		if req.URL.Path != "/3/tv/1" {
 			t.Errorf("expected path /3/tv/1, got %s", req.URL.Path)
 		}
-		return makeJSONResponse(200, mockResponse)
+		return testutil.JSONResponse(200, mockResponse), nil
 	})
 
 	result, err := service.GetTVShowComplete(context.Background(), 1, "US")
@@ -266,7 +240,7 @@ func TestSearchMovies_EmptyResults(t *testing.T) {
 	}
 
 	service := newTestService(func(req *http.Request) (*http.Response, error) {
-		return makeJSONResponse(200, mockResponse)
+		return testutil.JSONResponse(200, mockResponse), nil
 	})
 
 	result, err := service.SearchMovies(context.Background(), "test", 1, 20)

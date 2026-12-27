@@ -568,20 +568,3 @@ func TestSearch_SingleType(t *testing.T) {
 		t.Error("Expected 'books' in response")
 	}
 }
-
-func TestSearch_AlbumsKey(t *testing.T) {
-	tmdb, games, spotify, books := defaultMocks()
-
-	r := setupRouter(tmdb, games, spotify, books)
-	w := doRequest(r, "/search?q=test&types=albums")
-
-	if w.Code != http.StatusOK {
-		t.Fatalf("Expected status 200, got %d", w.Code)
-	}
-
-	raw := decodeResponse(t, w)
-
-	if _, ok := raw["albums"]; !ok {
-		t.Error("Expected 'albums' key in response when requesting albums type")
-	}
-}

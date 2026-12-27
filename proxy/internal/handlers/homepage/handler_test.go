@@ -30,30 +30,40 @@ type mockVideo struct {
 	popularTVErr     error
 	bulkMovies       []tmdbservice.BulkMovieResult
 	bulkTVShows      []tmdbservice.BulkTVShowResult
+
+	// Last arguments received, one field per method: they run concurrently.
+	movieArgs, tvArgs       [2]int
+	movieCountry, tvCountry string
 }
 
-func (m *mockVideo) GetPopularMovies(_ context.Context, _, _ int) (tmdbservice.SearchResult, error) {
+func (m *mockVideo) GetPopularMovies(_ context.Context, page, limit int) (tmdbservice.SearchResult, error) {
+	m.movieArgs = [2]int{page, limit}
 	return m.popularMovies, m.popularMoviesErr
 }
 
-func (m *mockVideo) GetPopularTVShows(_ context.Context, _, _ int) (tmdbservice.SearchResult, error) {
+func (m *mockVideo) GetPopularTVShows(_ context.Context, page, limit int) (tmdbservice.SearchResult, error) {
+	m.tvArgs = [2]int{page, limit}
 	return m.popularTV, m.popularTVErr
 }
 
-func (m *mockVideo) GetBulkMoviePreviews(_ context.Context, _ []int, _ string) []tmdbservice.BulkMovieResult {
+func (m *mockVideo) GetBulkMoviePreviews(_ context.Context, _ []int, country string) []tmdbservice.BulkMovieResult {
+	m.movieCountry = country
 	return m.bulkMovies
 }
 
-func (m *mockVideo) GetBulkTVShowPreviews(_ context.Context, _ []int, _ string) []tmdbservice.BulkTVShowResult {
+func (m *mockVideo) GetBulkTVShowPreviews(_ context.Context, _ []int, country string) []tmdbservice.BulkTVShowResult {
+	m.tvCountry = country
 	return m.bulkTVShows
 }
 
 type mockGames struct {
 	trendingDetail []models.Game
 	trendingErr    error
+	args           [2]int // limit, offset
 }
 
-func (m *mockGames) GetTrendingGamesDetail(_ context.Context, _, _ int) ([]models.Game, error) {
+func (m *mockGames) GetTrendingGamesDetail(_ context.Context, limit, offset int) ([]models.Game, error) {
+	m.args = [2]int{limit, offset}
 	return m.trendingDetail, m.trendingErr
 }
 
@@ -71,9 +81,11 @@ type mockSpotify struct {
 	trendingResult spotifyservice.SearchResult
 	trendingErr    error
 	bulkAlbums     []spotifyservice.BulkAlbumResult
+	args           [2]int // page, limit
 }
 
-func (m *mockSpotify) GetTrendingAlbums(_ context.Context, _, _ int) (spotifyservice.SearchResult, error) {
+func (m *mockSpotify) GetTrendingAlbums(_ context.Context, page, limit int) (spotifyservice.SearchResult, error) {
+	m.args = [2]int{page, limit}
 	return m.trendingResult, m.trendingErr
 }
 
@@ -85,9 +97,11 @@ type mockBooks struct {
 	trendingResult booksservice.SearchResult
 	trendingErr    error
 	bulkBooks      []booksservice.BulkBookResult
+	args           [2]int // page, limit
 }
 
-func (m *mockBooks) GetTrendingBooks(_ context.Context, _, _ int) (booksservice.SearchResult, error) {
+func (m *mockBooks) GetTrendingBooks(_ context.Context, page, limit int) (booksservice.SearchResult, error) {
+	m.args = [2]int{page, limit}
 	return m.trendingResult, m.trendingErr
 }
 
@@ -564,6 +578,18 @@ func TestHomepage_PaginationParams(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("Expected status 200, got %d. Body: %s", w.Code, w.Body.String())
 	}
+	want := [2]int{2, 5}
+	for name, got := range map[string][2]int{
+		"movies": video.movieArgs, "tv-shows": video.tvArgs,
+		"albums": spotify.args, "books": books.args,
+	} {
+		if got != want {
+			t.Errorf("%s received page and limit %v, want %v", name, got, want)
+		}
+	}
+	if games.args != [2]int{5, 5} {
+		t.Errorf("games received limit and offset %v, want [5 5]", games.args)
+	}
 }
 
 func TestHomepage_CountryHeader(t *testing.T) {
@@ -574,6 +600,9 @@ func TestHomepage_CountryHeader(t *testing.T) {
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("Expected status 200, got %d", w.Code)
+	}
+	if video.movieCountry != "CO" || video.tvCountry != "CO" {
+		t.Errorf("previews received countries %q and %q, want CO", video.movieCountry, video.tvCountry)
 	}
 }
 

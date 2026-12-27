@@ -97,3 +97,10 @@ func StaticJSON(status int, body any) RoundTripFunc {
 func HTTPClient(rt http.RoundTripper) *http.Client {
 	return &http.Client{Transport: rt}
 }
+
+// ClientFunc wraps a transport function that cannot fail in an *http.Client.
+func ClientFunc(fn func(*http.Request) *http.Response) *http.Client {
+	return HTTPClient(RoundTripFunc(func(req *http.Request) (*http.Response, error) {
+		return fn(req), nil
+	}))
+}

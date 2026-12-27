@@ -2,6 +2,7 @@ package common
 
 import (
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -77,7 +78,7 @@ func TestParseIDs(t *testing.T) {
 				t.Errorf("ParseIDs() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
-			if !tt.wantErr && len(got) != len(tt.want) {
+			if !tt.wantErr && !slices.Equal(got, tt.want) {
 				t.Errorf("ParseIDs() = %v, want %v", got, tt.want)
 			}
 		})
@@ -99,7 +100,7 @@ func TestParseStringIDs(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := ParseStringIDs(tt.input)
-			if len(got) != len(tt.want) {
+			if !slices.Equal(got, tt.want) {
 				t.Errorf("ParseStringIDs() = %v, want %v", got, tt.want)
 			}
 		})

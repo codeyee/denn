@@ -11,21 +11,9 @@ import (
 	"github.com/codeyee/denn-proxy/internal/clients"
 	"github.com/codeyee/denn-proxy/internal/providers/spotify"
 	spotifyservice "github.com/codeyee/denn-proxy/internal/services/spotify/service"
+	"github.com/codeyee/denn-proxy/internal/testutil"
 	"github.com/gin-gonic/gin"
 )
-
-// Mock RoundTripper
-type RoundTripFunc func(req *http.Request) *http.Response
-
-func (f RoundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
-	return f(req), nil
-}
-
-func NewTestClient(fn RoundTripFunc) *http.Client {
-	return &http.Client{
-		Transport: fn,
-	}
-}
 
 func setupTestHandler(client *http.Client) *gin.Engine {
 	gin.SetMode(gin.TestMode)
@@ -98,7 +86,7 @@ func TestSearch(t *testing.T) {
 		}
 	}`
 
-	client := NewTestClient(func(req *http.Request) *http.Response {
+	client := testutil.ClientFunc(func(req *http.Request) *http.Response {
 		// Handle Auth Request
 		if req.URL.String() == spotify.AuthURL {
 			return &http.Response{
@@ -207,7 +195,7 @@ func TestDetail(t *testing.T) {
 		}
 	}`
 
-	client := NewTestClient(func(req *http.Request) *http.Response {
+	client := testutil.ClientFunc(func(req *http.Request) *http.Response {
 		if req.URL.String() == spotify.AuthURL {
 			return &http.Response{
 				StatusCode: 200,
@@ -262,7 +250,7 @@ func TestTrending(t *testing.T) {
 		"expires_in": 3600
 	}`
 
-	client := NewTestClient(func(req *http.Request) *http.Response {
+	client := testutil.ClientFunc(func(req *http.Request) *http.Response {
 		if req.URL.String() == spotify.AuthURL {
 			return &http.Response{
 				StatusCode: 200,

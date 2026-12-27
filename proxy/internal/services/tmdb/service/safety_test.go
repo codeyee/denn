@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/codeyee/denn-proxy/internal/models"
+	"github.com/codeyee/denn-proxy/internal/testutil"
 )
 
 const movieSafetyFixture = `{
@@ -48,7 +49,7 @@ func recordAppend(t *testing.T, fixture string) (*Service, *[]string, *int32) {
 	svc := newTestService(func(req *http.Request) (*http.Response, error) {
 		atomic.AddInt32(&requests, 1)
 		appends = append(appends, req.URL.Query().Get("append_to_response"))
-		return makeJSONResponse(200, json.RawMessage(fixture))
+		return testutil.JSONResponse(200, json.RawMessage(fixture)), nil
 	})
 
 	return svc, &appends, &requests

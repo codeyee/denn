@@ -10,18 +10,9 @@ import (
 	"github.com/codeyee/denn-proxy/internal/clients"
 	"github.com/codeyee/denn-proxy/internal/providers/tmdb"
 	tmdbservice "github.com/codeyee/denn-proxy/internal/services/tmdb/service"
+	"github.com/codeyee/denn-proxy/internal/testutil"
 	"github.com/gin-gonic/gin"
 )
-
-type RoundTripFunc func(req *http.Request) *http.Response
-
-func (f RoundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
-	return f(req), nil
-}
-
-func NewTestClient(fn RoundTripFunc) *http.Client {
-	return &http.Client{Transport: fn}
-}
 
 func setupTestHandler(client *http.Client) *gin.Engine {
 	gin.SetMode(gin.TestMode)
@@ -47,7 +38,7 @@ func TestSearch(t *testing.T) {
 		]
 	}`
 
-	client := NewTestClient(func(req *http.Request) *http.Response {
+	client := testutil.ClientFunc(func(req *http.Request) *http.Response {
 		if !strings.Contains(req.URL.String(), "/search/tv") {
 			return &http.Response{StatusCode: 500, Body: io.NopCloser(strings.NewReader("{}")), Header: make(http.Header)}
 		}
