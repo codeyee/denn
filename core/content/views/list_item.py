@@ -236,7 +236,7 @@ class ListItemViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
             'content_item__browse_meta',
             'content_item__season_detail__tv_show',
             'added_by',
-            'user_list',
+            'user_list__owner',
         ).prefetch_related(
             'user_list__memberships',
             latest_moderation_prefetch('content_item__'),
