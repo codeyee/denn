@@ -110,6 +110,15 @@ export function clearCsrfCookie() {
   });
 }
 
+// The refresh token once any rotation in flight has ended, so a sign-out revokes
+// the token that replaces the one in this request's cookie.
+export async function getSettledRefreshToken(): Promise<string | null> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return null;
+  const tokens = await refreshes.get(refreshToken)?.catch(() => null);
+  return tokens?.refresh ?? refreshToken;
+}
+
 export async function refreshAuthCookies(): Promise<string | null> {
   const refreshToken = getRefreshToken();
   if (!refreshToken) return null;

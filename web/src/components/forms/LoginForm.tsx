@@ -21,15 +21,16 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 interface LoginFormProps {
   next?: string | null;
+  notice?: string;
 }
 
-export function LoginForm({ next }: LoginFormProps) {
+export function LoginForm({ next, notice }: LoginFormProps) {
   const { login, isLoading, error, clearError } = useAuth();
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     mode: "onTouched",
@@ -40,6 +41,8 @@ export function LoginForm({ next }: LoginFormProps) {
       clearError();
     };
   }, [clearError]);
+
+  const message = error ?? (isSubmitting ? undefined : notice);
 
   const onSubmit = async (data: LoginFormData) => {
     try {
@@ -58,13 +61,13 @@ export function LoginForm({ next }: LoginFormProps) {
         Continue building your personal collection.
       </p>
 
-      {error && (
+      {message && (
         <div
           role="alert"
           className="mt-5 flex gap-3 rounded-lg bg-red-500/12 p-3 text-sm leading-5 text-red-200 ring-1 ring-inset ring-red-400/35"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
+          <span>{message}</span>
         </div>
       )}
 

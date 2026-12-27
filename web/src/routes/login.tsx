@@ -8,6 +8,7 @@ import { redirectAuthenticatedSession } from "@/lib/auth/protected-route";
 
 const loginSearchSchema = z.object({
   next: z.string().optional(),
+  reason: z.enum(["sign-out-everywhere"]).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/login")({
@@ -34,7 +35,14 @@ function LoginRoute() {
 
   return (
     <AuthShell mode="login">
-      <LoginForm next={next} />
+      <LoginForm
+        next={next}
+        notice={
+          search.reason === "sign-out-everywhere"
+            ? "Your session expired before we could sign out your other sessions. Log in and try again."
+            : undefined
+        }
+      />
     </AuthShell>
   );
 }

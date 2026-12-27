@@ -6,6 +6,16 @@ import {
 
 let csrfToken: string | null = null;
 
+export class AuthRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "AuthRequestError";
+  }
+}
+
 export async function authMutation<T>(
   path: string,
   body?: unknown,
@@ -59,7 +69,7 @@ async function parseAuthResponse<T>(response: Response): Promise<T> {
         : typeof payload.message === "string"
           ? payload.message
           : "Authentication request failed.";
-    throw new Error(message);
+    throw new AuthRequestError(message, response.status);
   }
   return payload as T;
 }
