@@ -3,6 +3,7 @@ import {
   createMemoryHistory,
   createRootRouteWithContext,
   createRouter,
+  Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -21,9 +22,11 @@ vi.mock("@/components/pages/SettingsPage/DynamicCollectionsPreference", () => ({
   DynamicCollectionsPreference: () => null,
 }));
 
+import { AuthSessionBootstrap } from "@/components/routes/AuthSessionBootstrap";
 import { AuthRequestError } from "@/lib/auth/client";
 import { Route as LoginRoute } from "@/routes/login";
 import { Route as SettingsRoute } from "@/routes/settings";
+import type { SessionSnapshot } from "@/server/session";
 import { useAuthStore } from "@/stores/auth-store";
 
 const FAILED = "Could not sign out from all sessions. Please try again.";
@@ -33,9 +36,10 @@ const logoutEverywhere = vi.fn<() => Promise<void>>();
 const login = vi.fn<(email: string, password: string) => Promise<void>>();
 
 let signedIn: boolean;
+let visited: string[];
 
 // The real routes and guards, under a root that resolves the session on every
-// load, as the app's root route does.
+// load and shares it with the store, as the app's root route does.
 function renderApp(path: string) {
   const root = createRootRouteWithContext()({
     beforeLoad: () => ({
@@ -43,6 +47,17 @@ function renderApp(path: string) {
         ? { isAuthenticated: true, resolution: "authenticated", user }
         : { isAuthenticated: false, resolution: "anonymous", user: null },
     }),
+    component: function Root() {
+      const { session } = root.useRouteContext() as {
+        session: SessionSnapshot;
+      };
+      return (
+        <>
+          <AuthSessionBootstrap session={session} />
+          <Outlet />
+        </>
+      );
+    },
   });
   const routes = [
     { route: LoginRoute, path: "/login" },
@@ -54,6 +69,11 @@ function renderApp(path: string) {
     routeTree: root.addChildren(routes as never),
     history: createMemoryHistory({ initialEntries: [path] }),
   } as never);
+  visited = [];
+  router.history.subscribe(
+    ({ location }: { location: { href: string } }) =>
+      visited.push(location.href),
+  );
   render(<RouterProvider router={router} />);
   return router;
 }
@@ -110,6 +130,8 @@ describe("sign out everywhere", () => {
       next: "/settings",
       reason: "sign-out-everywhere",
     });
+    // Straight to the notice: never a login page without it.
+    expect(visited).toEqual([router.state.location.href]);
 
     await submitLogin();
     await waitFor(() =>
@@ -125,6 +147,26 @@ describe("sign out everywhere", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(FAILED);
     expect(router.state.location.pathname).toBe("/settings");
+    expect(
+      screen.getByRole("button", { name: "Logout everywhere" }),
+    ).toBeEnabled();
+  });
+
+  it("takes one click at a time", async () => {
+    let finish!: () => void;
+    logoutEverywhere.mockImplementation(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    renderApp("/settings");
+
+    await clickLogoutEverywhere();
+    const button = screen.getByRole("button", { name: "Logout everywhere" });
+    await waitFor(() => expect(button).toBeDisabled());
+    fireEvent.click(button);
+
+    expect(logoutEverywhere).toHaveBeenCalledOnce();
+    finish();
+    await waitFor(() => expect(button).not.toBeInTheDocument());
   });
 
   it("ignores an unknown reason", async () => {

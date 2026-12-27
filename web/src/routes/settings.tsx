@@ -25,9 +25,11 @@ export const Route = createFileRoute("/settings")({
 function SettingsRoute() {
   const { user, logout, logoutEverywhere } = useAuth();
   const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   const handleLogoutEverywhere = async () => {
     setSignOutError(null);
+    setIsSigningOut(true);
     try {
       await logoutEverywhere();
     } catch (error) {
@@ -36,6 +38,8 @@ function SettingsRoute() {
           ? error.message
           : "Could not sign out from all sessions. Please try again.",
       );
+    } finally {
+      setIsSigningOut(false);
     }
   };
 
@@ -76,7 +80,11 @@ function SettingsRoute() {
               <Button onClick={logout} variant="destructive">
                 Logout
               </Button>
-              <Button onClick={handleLogoutEverywhere} variant="outline">
+              <Button
+                onClick={handleLogoutEverywhere}
+                variant="outline"
+                disabled={isSigningOut}
+              >
                 Logout everywhere
               </Button>
             </div>
