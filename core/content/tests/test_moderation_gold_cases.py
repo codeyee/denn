@@ -1,7 +1,5 @@
 """Offline schema and privacy tests for Jev moderation gold cases."""
-import json
 import unittest
-from pathlib import Path
 
 from content.moderation.evaluation_cases import (
     GOLD_SCHEMA_VERSION,
@@ -10,12 +8,7 @@ from content.moderation.evaluation_cases import (
     load_gold_dataset,
     validate_gold_dataset,
 )
-
-FIXTURE = Path(__file__).parent / "fixtures" / "jev_moderation_gold_cases_v2.json"
-
-
-def fixture_document():
-    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+from content.tests.fixtures import GOLD_CASES as FIXTURE, load_gold_cases as fixture_document
 
 
 class ModerationGoldCaseTests(unittest.TestCase):

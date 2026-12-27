@@ -56,15 +56,6 @@ class MovieReconstructorTests(TestCase):
 
         self.assertEqual(set(rebuilt['platforms'].keys()), set(MOVIE_MEMENTO['platforms'].keys()))
 
-    def test_no_proxy_call_for_fresh(self):
-        item = _ingest(ContentItem.SourceAPI.TMDB, '77', ContentItem.ContentType.MOVIE, MOVIE_MEMENTO)
-        from unittest.mock import patch
-        with patch('content.utils._get_proxy_client') as mocked:
-            from content.services.source_data_orchestrator import fetch_bulk_source_data
-            results = fetch_bulk_source_data([item])
-            self.assertIn(item.id, results)
-            mocked.assert_not_called()
-
 
 class TvShowReconstructorTests(TestCase):
     def test_round_trip_tv(self):

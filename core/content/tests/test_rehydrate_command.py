@@ -46,6 +46,12 @@ def _seed_game_without_duration(external_id: str = '25076') -> ContentItem:
     return item
 
 
+def _first_event(buf: StringIO) -> dict:
+    return json.loads(next(
+        line for line in buf.getvalue().splitlines() if line.startswith('{')
+    ))
+
+
 class RehydrateCommandTests(TestCase):
     def test_invalid_content_type_errors(self):
         with self.assertRaises(CommandError):
@@ -95,10 +101,7 @@ class RehydrateCommandTests(TestCase):
         item.movie_detail.refresh_from_db()
         self.assertEqual(item.movie_detail.title, 'Memento (refreshed)')
         # Structured log line is present.
-        log_line = next(
-            line for line in buf.getvalue().splitlines() if line.startswith('{')
-        )
-        evt = json.loads(log_line)
+        evt = _first_event(buf)
         self.assertEqual(evt['event'], 'rehydrate')
         self.assertEqual(evt['content_type'], ContentItem.ContentType.MOVIE)
         self.assertEqual(evt['total'], 1)
@@ -119,10 +122,7 @@ class RehydrateCommandTests(TestCase):
             )
             fetch_mock.assert_not_called()
 
-        log_line = next(
-            line for line in buf.getvalue().splitlines() if line.startswith('{')
-        )
-        evt = json.loads(log_line)
+        evt = _first_event(buf)
         self.assertEqual(evt['total'], 0)
         self.assertEqual(evt['refreshed'], 0)
 
@@ -138,10 +138,7 @@ class RehydrateCommandTests(TestCase):
             )
             fetch_mock.assert_not_called()
 
-        log_line = next(
-            line for line in buf.getvalue().splitlines() if line.startswith('{')
-        )
-        self.assertEqual(json.loads(log_line)['total'], 0)
+        self.assertEqual(_first_event(buf)['total'], 0)
 
     def test_fresh_game_without_duration_is_selected_for_repair(self):
         item = _seed_game_without_duration()
@@ -161,10 +158,7 @@ class RehydrateCommandTests(TestCase):
 
         duration = GameDurationEstimate.objects.get(content_item=item)
         self.assertEqual(duration.status, GameDurationEstimate.Status.MATCHED)
-        log_line = next(
-            line for line in buf.getvalue().splitlines() if line.startswith('{')
-        )
-        self.assertEqual(json.loads(log_line)['total'], 1)
+        self.assertEqual(_first_event(buf)['total'], 1)
 
     def test_stale_game_without_duration_is_selected_by_default(self):
         item = _seed_game_without_duration()
@@ -227,10 +221,7 @@ class RehydrateCommandTests(TestCase):
             )
             fetch_mock.assert_not_called()
 
-        log_line = next(
-            line for line in buf.getvalue().splitlines() if line.startswith('{')
-        )
-        self.assertEqual(json.loads(log_line)['total'], 0)
+        self.assertEqual(_first_event(buf)['total'], 0)
 
     def test_game_with_no_duration_data_is_selected_for_repair(self):
         item = _seed_game_without_duration()
@@ -256,10 +247,7 @@ class RehydrateCommandTests(TestCase):
         duration = GameDurationEstimate.objects.get(content_item=item)
         self.assertEqual(duration.status, GameDurationEstimate.Status.MATCHED)
         self.assertIsNotNone(duration.normally_seconds)
-        log_line = next(
-            line for line in buf.getvalue().splitlines() if line.startswith('{')
-        )
-        self.assertEqual(json.loads(log_line)['total'], 1)
+        self.assertEqual(_first_event(buf)['total'], 1)
 
     def test_ttl_override_includes_younger_items(self):
         item = _seed_movie('77')
@@ -279,10 +267,7 @@ class RehydrateCommandTests(TestCase):
                 stdout=buf,
             )
 
-        log_line = next(
-            line for line in buf.getvalue().splitlines() if line.startswith('{')
-        )
-        evt = json.loads(log_line)
+        evt = _first_event(buf)
         self.assertEqual(evt['total'], 1)
         self.assertIn('by_band', evt)
 

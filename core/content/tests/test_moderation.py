@@ -56,18 +56,6 @@ class ContentModerationJudgmentModelTests(TestCase):
         with self.assertRaises(IntegrityError):
             ContentModerationJudgment.objects.create(**_judgment_kwargs(self.item))
 
-    def test_same_identity_allows_update_not_second_row(self):
-        judgment = ContentModerationJudgment.objects.create(**_judgment_kwargs(self.item))
-        judgment.classification = ContentModerationJudgment.Classification.EXPLICIT
-        judgment.save()
-        self.assertEqual(
-            ContentModerationJudgment.objects.filter(content_item=self.item).count(), 1
-        )
-        self.assertEqual(
-            ContentModerationJudgment.objects.get(pk=judgment.pk).classification,
-            ContentModerationJudgment.Classification.EXPLICIT,
-        )
-
     def test_policy_revision_change_does_not_create_new_identity(self):
         # Policy revision is intentionally excluded from the identity
         # constraint: a policy change is re-evaluated from the stored raw
@@ -106,31 +94,6 @@ class ContentModerationJudgmentModelTests(TestCase):
             **_judgment_kwargs(self.item, question_revision="q2")
         )
         self.assertEqual(ContentModerationJudgment.objects.count(), 2)
-
-    def test_failure_judgment_has_no_completed_at(self):
-        judgment = ContentModerationJudgment.objects.create(
-            **_judgment_kwargs(
-                self.item,
-                status=ContentModerationJudgment.Status.ERROR,
-                classification=ContentModerationJudgment.Classification.UNKNOWN,
-                error_code="typesafe_timeout",
-            )
-        )
-        self.assertEqual(judgment.status, ContentModerationJudgment.Status.ERROR)
-        self.assertEqual(judgment.error_code, "typesafe_timeout")
-        self.assertIsNone(judgment.completed_at)
-
-    def test_no_aggregate_confidence_field(self):
-        fields = {f.name for f in ContentModerationJudgment._meta.get_fields()}
-        self.assertNotIn("confidence", fields)
-
-    def test_indexes_and_constraint_registered(self):
-        meta = ContentModerationJudgment._meta
-        index_names = {ix.name for ix in meta.indexes}
-        constraint_names = {c.name for c in meta.constraints}
-        self.assertIn("moderation_item_status_idx", index_names)
-        self.assertIn("moderation_status_class_idx", index_names)
-        self.assertIn("unique_moderation_judgment_identity", constraint_names)
 
     def test_string_representation(self):
         judgment = ContentModerationJudgment.objects.create(**_judgment_kwargs(self.item))

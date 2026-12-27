@@ -268,6 +268,9 @@ class ModerationServiceTests(TestCase):
         self.assertEqual(judgment.payload['usage']['input_tokens'], 11)
         self.assertEqual(judgment.payload['usage']['output_tokens'], 3)
         self.assertIn('classification_ms', judgment.payload)
+        self.assertFalse(ContentModerationJudgment.objects.filter(
+            status=ContentModerationJudgment.Status.PENDING,
+        ).exists())
 
     @override_settings(**ENABLED)
     def test_unavailable_failure_returns_typed_outcome_with_no_row(self):
@@ -316,17 +319,6 @@ class ModerationServiceTests(TestCase):
         self.assertEqual(result.code, 'state_unavailable')
         self.assertEqual(len(client.calls), 0)
         self.assertFalse(ContentModerationJudgment.objects.exists())
-
-    @override_settings(**ENABLED)
-    def test_successful_judgment_never_leaves_pending_state(self):
-        judgment = classify_content_item(_movie_item(), client=self.client)
-        self.assertEqual(
-            ContentModerationJudgment.objects.filter(
-                status=ContentModerationJudgment.Status.PENDING,
-            ).count(),
-            0,
-        )
-        self.assertEqual(judgment.status, ContentModerationJudgment.Status.COMPLETE)
 
     def test_canonical_hash_is_nonempty_sha256_hex(self):
         _, digest = build_state_and_hash(_movie_item())
@@ -643,8 +635,3 @@ class ObservationContractTests(TestCase):
         self.assertEqual(
             observation['usage'], {'input_tokens': 77, 'output_tokens': 9}
         )
-
-    @override_settings(**ENABLED)
-    def test_observation_is_optional_for_existing_callers(self):
-        judgment = classify_content_item(_movie_item(), client=self.client)
-        self.assertEqual(judgment.status, ContentModerationJudgment.Status.COMPLETE)

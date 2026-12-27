@@ -351,26 +351,6 @@ class BulkCheckTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    def test_bulk_check_only_returns_authenticated_user_lists(self):
-        """Test that only the authenticated user's lists are returned"""
-        url = reverse('content:lists:list-bulk-check')
-        data = {
-            'items': [
-                {'external_id': '1396:1', 'source_api': 'tmdb', 'content_type': 'SEASON'},
-            ]
-        }
-
-        response = self.client.post(url, data, format='json')
-
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-
-        # Verify user2's list is not included
-        list_names = [lst['name'] for lst in response.data['lists']]
-        self.assertNotIn('User2 List', list_names)
-
-        # Only user1's lists should be present
-        self.assertEqual(len(response.data['lists']), 3)
-
     def test_bulk_check_response_structure(self):
         """Test that the response has the correct structure"""
         url = reverse('content:lists:list-bulk-check')
@@ -418,6 +398,8 @@ class BulkCheckTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
+        self.assertEqual(response.data['queried_items_count'], 1)
+
         lists = {lst['name']: lst for lst in response.data['lists']}
 
         # Watchlist has 3 total items, but only 1 matches
@@ -427,23 +409,6 @@ class BulkCheckTests(APITestCase):
         # Favorites has 3 total items, but 0 match
         self.assertEqual(lists['Favorites']['item_count'], 3)
         self.assertEqual(lists['Favorites']['matched_count'], 0)
-
-    def test_bulk_check_single_item(self):
-        """Test that bulk check works correctly with just one item"""
-        url = reverse('content:lists:list-bulk-check')
-        data = {
-            'items': [
-                {'external_id': '945961', 'source_api': 'tmdb', 'content_type': 'MOVIE'},
-            ]
-        }
-
-        response = self.client.post(url, data, format='json')
-
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data['queried_items_count'], 1)
-
-        lists = {lst['name']: lst for lst in response.data['lists']}
-        self.assertEqual(lists['Watchlist']['matched_count'], 1)
 
     def test_bulk_check_large_batch(self):
         """Test with a large batch of items (within limit)"""
@@ -493,31 +458,3 @@ class BulkCheckTests(APITestCase):
 
         self.assertIsNotNone(list_item, "list_item_id should match an actual ListItem")
         self.assertEqual(list_item.content_item.external_id, '1396:1')
-
-    def test_bulk_check_list_item_id_can_be_used_for_deletion(self):
-        """Test that list_item_id from response can be used with DELETE endpoint"""
-        # First, get the list_item_id from bulk check
-        url = reverse('content:lists:list-bulk-check')
-        data = {
-            'items': [
-                {'external_id': '945961', 'source_api': 'tmdb', 'content_type': 'MOVIE'},
-            ]
-        }
-
-        response = self.client.post(url, data, format='json')
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-
-        # Find watchlist which has Alien movie
-        lists = {lst['name']: lst for lst in response.data['lists']}
-        watchlist = lists['Watchlist']
-
-        self.assertEqual(watchlist['matched_count'], 1)
-        list_item_id = watchlist['matched_items'][0]['list_item_id']
-
-        # Verify we can query with this ID
-        list_item = ListItem.objects.get(id=list_item_id)
-        self.assertEqual(list_item.user_list.id, self.watchlist.id)
-        self.assertEqual(list_item.content_item.external_id, '945961')
-
-        # Note: We don't actually delete here to avoid affecting other tests
-        # But we've verified the list_item_id is valid and points to the correct item

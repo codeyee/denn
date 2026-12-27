@@ -250,68 +250,6 @@ class ListItemRatingsTests(APITestCase):
         self.assertEqual(item_data['list_rating'], 8.3)
         self.assertEqual(item_data['member_rating_count'], 3)
 
-    def test_performance_with_many_items(self):
-        """
-        Test case: Performance test with 100+ items
-        Expected: No N+1 queries, reasonable response time
-        """
-        # Create 100 completed items with ratings
-        items_created = 0
-        for i in range(100):
-            movie = ContentItem.objects.create(
-                source_api=ContentItem.SourceAPI.TMDB,
-                external_id=f'movie-{i}',
-                content_type=ContentItem.ContentType.MOVIE
-            )
-
-            ListItem.objects.create(
-                user_list=self.shared_list,
-                content_item=movie,
-                added_by=self.owner,
-                context_status=ListItem.Status.COMPLETED
-            )
-
-            # Add ratings from all members
-            Rating.objects.create(content_item=movie, user=self.owner, score=Decimal('8.0'))
-            Rating.objects.create(content_item=movie, user=self.member1, score=Decimal('9.0'))
-            items_created += 1
-
-        url = reverse('content:lists:items-list', kwargs={'list_pk': self.shared_list.id})
-
-        # Test with query counting
-        from django.test.utils import override_settings
-        from django.db import connection
-        from django.test.utils import CaptureQueriesContext
-
-        with CaptureQueriesContext(connection) as queries:
-            response = self.client.get(url)
-
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertGreaterEqual(len(response.data['results']), 20)  # Default pagination
-
-        # Verify all items have correct ratings
-        for item in response.data['results']:
-            if item['context_status'] == 'COMPLETED':
-                self.assertIsNotNone(item['list_rating'])
-                self.assertGreater(item['member_rating_count'], 0)
-
-        # Performance check: should not have excessive queries
-        # With prefetch_related, we expect queries to scale sub-linearly
-        # For 100 items paginated to 20, we should have far fewer queries than items
-        # Note: Each Rating requires a query if not optimized, so this is informational
-        print(f"\nQuery count for 100 items (showing 20): {len(queries)}")
-
-        # This is a known issue - the N+1 problem exists in list_rating calculation
-        # Each item's get_list_rating() makes separate queries for member ratings
-        # To fix this would require refactoring the serializer to use annotations
-        # For now, we document this as an area for future optimization
-
-        # Soft check: Just ensure we don't have more queries than items shown
-        # This would indicate multiple queries per item
-        if len(queries) > 50:
-            print(f"Warning: High query count detected ({len(queries)} queries)")
-            print("Consider optimizing with select_related/prefetch_related or annotations")
-
     def test_personal_list_only_counts_owner_rating(self):
         """
         Test case: Personal lists should only count owner's rating
@@ -416,3 +354,25 @@ class ListItemRatingsTests(APITestCase):
             self.assertIn('score', rating)
             self.assertIn('user', rating)
             self.assertIn(float(rating['score']), [8.5, 9.0])
+
+    def test_adding_a_completed_item_returns_the_rating_it_already_has(self):
+        Rating.objects.create(
+            user=self.member1,
+            content_item=self.movie1,
+            score=Decimal('8.0'),
+        )
+
+        response = self.client.post(
+            reverse('content:lists:items-list', kwargs={'list_pk': self.shared_list.id}),
+            {
+                'source_api': self.movie1.source_api,
+                'external_id': self.movie1.external_id,
+                'content_type': self.movie1.content_type,
+                'context_status': ListItem.Status.COMPLETED,
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(len(response.data['member_ratings']), 1)
+        self.assertEqual(Decimal(str(response.data['member_ratings'][0]['score'])), Decimal('8.0'))

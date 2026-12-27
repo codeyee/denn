@@ -460,25 +460,3 @@ class SerializerPerformanceTests(TestCase):
             data = serializer.data
 
         self.assertEqual(len(data), 5)
-
-    def test_list_item_serializer_without_prefetch(self):
-        """Test serializer behavior without prefetch (baseline for comparison)."""
-        from content.serializers import ListItemSerializer
-        from django.db import connection
-
-        # Get items WITHOUT optimization
-        items = ListItem.objects.filter(user_list=self.user_list)
-
-        # Reset query counter
-        connection.queries_log.clear()
-
-        # Serialize - will trigger many queries without prefetch
-        serializer = ListItemSerializer(items, many=True)
-        data = serializer.data
-
-        # This will show the N+1 problem without optimization
-        # (Commented out because we know it will fail - this is intentional)
-        # with self.assertNumQueries(5):  # Would actually be 15+ queries
-        #     data = serializer.data
-
-        self.assertEqual(len(data), 5)

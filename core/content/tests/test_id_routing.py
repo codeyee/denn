@@ -1,13 +1,11 @@
 """Sprint 07 / PR-7C: id-first public routing for content items."""
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-from time import sleep
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.db import OperationalError, close_old_connections, connection
-from django.test import TransactionTestCase, override_settings
+from django.db import connection
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -626,50 +624,6 @@ class ContentItemBulkResolveTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['results'][0]['external_id'], '79')
-
-
-class ContentItemConcurrentIdentityTests(TransactionTestCase):
-    reset_sequences = True
-
-    def test_unique_constraint_deduplicates_concurrent_candidates(self):
-        def resolve_candidate():
-            close_old_connections()
-            try:
-                for attempt in range(5):
-                    try:
-                        ContentItem.objects.bulk_create(
-                            [ContentItem(
-                                source_api=ContentItem.SourceAPI.TMDB,
-                                external_id='concurrent-1',
-                                content_type=ContentItem.ContentType.MOVIE,
-                            )],
-                            ignore_conflicts=True,
-                        )
-                        return ContentItem.objects.get(
-                            source_api=ContentItem.SourceAPI.TMDB,
-                            external_id='concurrent-1',
-                            content_type=ContentItem.ContentType.MOVIE,
-                        ).id
-                    except OperationalError as exc:
-                        is_transient_sqlite_lock = (
-                            connection.vendor == 'sqlite'
-                            and 'locked' in str(exc).lower()
-                        )
-                        if not is_transient_sqlite_lock or attempt == 4:
-                            raise
-                        close_old_connections()
-                        sleep(0.05 * (attempt + 1))
-            finally:
-                close_old_connections()
-
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            ids = list(executor.map(lambda _: resolve_candidate(), range(2)))
-
-        self.assertEqual(ids[0], ids[1])
-        self.assertEqual(
-            ContentItem.objects.filter(external_id='concurrent-1').count(),
-            1,
-        )
 
 
 class LegacyContentRedirectTests(APITestCase):

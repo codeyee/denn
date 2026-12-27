@@ -1,16 +1,9 @@
 """Offline tests for supplied latency, token usage, and cost reporting."""
-import json
 import unittest
-from pathlib import Path
 
 from content.moderation.evaluation_accounting import EvaluationAccountingValidationError
 from content.moderation.evaluation_metrics import build_evaluation_report
-
-FIXTURE = Path(__file__).parent / "fixtures" / "jev_moderation_gold_cases_v2.json"
-
-
-def dataset():
-    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+from content.tests.fixtures import load_gold_cases as dataset
 
 
 def observation(case, *, inputs=10, outputs=2, attempted=True, received=True):
