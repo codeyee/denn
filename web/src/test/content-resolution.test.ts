@@ -5,7 +5,7 @@ import {
   collectContentIdentities,
 } from "@/lib/api/contentResolution";
 import { ContentType, type BrowseResponse, type MultiSearchResponse } from "@/lib/types";
-import { normalizeContentType } from "@/lib/utils/contentTypeUtils";
+import { normalizeContentType } from "@/lib/contentTypes";
 
 describe("content type normalization", () => {
   it.each([

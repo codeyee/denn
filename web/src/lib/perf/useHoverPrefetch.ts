@@ -1,12 +1,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
-interface HoverPrefetchOptions {
-  /** Milliseconds the user must hover before we consider it "intent". */
-  delayMs?: number;
-  /** Whether prefetch should run; useful to gate on auth, network, etc. */
-  enabled?: boolean;
-}
+const HOVER_INTENT_DELAY_MS = 200;
 
 interface HoverPrefetchHandlers {
   onMouseEnter: () => void;
@@ -17,19 +12,17 @@ interface HoverPrefetchHandlers {
 }
 
 /**
- * Sprint 08 / T8 — debounced hover-intent hook.
+ * Debounced hover-intent hook.
  *
  * Returns spread-ready handlers (`{...handlers}`) that fire `prefetch`
- * once the pointer dwells `delayMs` (default 200) on the element. Also
+ * once the pointer dwells 200 ms on the element. Also
  * triggers on focus/touchstart so keyboard and touch users benefit.
  *
  * The hook owns its timer cleanup so unmounting mid-hover is safe.
  */
 export function useHoverPrefetch(
   prefetch: () => void,
-  options: HoverPrefetchOptions = {},
 ): HoverPrefetchHandlers {
-  const { delayMs = 200, enabled = true } = options;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const firedRef = useRef(false);
 
@@ -41,34 +34,30 @@ export function useHoverPrefetch(
   }, []);
 
   const start = useCallback(() => {
-    if (!enabled || firedRef.current || timerRef.current !== null) return;
+    if (firedRef.current || timerRef.current !== null) return;
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
       firedRef.current = true;
       prefetch();
-    }, delayMs);
-  }, [delayMs, enabled, prefetch]);
-
-  const stop = useCallback(() => {
-    clear();
-  }, [clear]);
+    }, HOVER_INTENT_DELAY_MS);
+  }, [prefetch]);
 
   // immediate trigger for keyboard / touch users where 200 ms hover
   // doesn't really apply
   const startImmediate = useCallback(() => {
-    if (!enabled || firedRef.current) return;
+    if (firedRef.current) return;
     clear();
     firedRef.current = true;
     prefetch();
-  }, [clear, enabled, prefetch]);
+  }, [clear, prefetch]);
 
   useEffect(() => clear, [clear]);
 
   return {
     onMouseEnter: start,
-    onMouseLeave: stop,
+    onMouseLeave: clear,
     onFocus: startImmediate,
-    onBlur: stop,
+    onBlur: clear,
     onTouchStart: startImmediate,
   };
 }

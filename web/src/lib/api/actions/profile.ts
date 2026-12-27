@@ -40,20 +40,7 @@ function profilePage<T extends ProfilePageResult>(
   params: Partial<ProfileSearchParams>,
 ) {
   const query = buildQueryString({
-    params: {
-      ...params,
-      tab: undefined,
-      view: undefined,
-      type: params.type?.join(","),
-      status: params.status?.join(","),
-      favorite:
-        params.favorite === undefined ? undefined : String(params.favorite),
-      rated: params.rated === undefined ? undefined : String(params.rated),
-      reviewed:
-        params.reviewed === undefined ? undefined : String(params.reviewed),
-      minScore: params.minScore,
-      maxScore: params.maxScore,
-    },
+    params: { ...params, tab: undefined, view: undefined },
   });
   return api.get<PaginatedProfileResults<T>>(
     `/profiles/${encodeURIComponent(username)}/${tab}/${query}`,

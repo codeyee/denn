@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   BACKGROUND_CARD_LIMIT,
   getBackgroundCardImages,
-} from "@/server/cards";
+} from "@/server/cards/backgroundCards";
 
 describe("background cards", () => {
   it("returns a bounded set of unique optimized covers", () => {

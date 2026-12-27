@@ -1,15 +1,6 @@
 /**
- * Sprint 08 / T6 — TanStack Query key factory.
- *
- * Centralising keys here gives us:
- *   - typed access from any caller (no copy/paste typos),
- *   - one place to update if the URL shape changes,
- *   - and a clean way to invalidate by prefix
- *     (e.g. `qc.invalidateQueries({ queryKey: queryKeys.lists.all })`).
- *
- * Every key is a tuple where the first element is the resource family
- * and subsequent elements are query parameters. This matches TanStack
- * Query's idiomatic pattern.
+ * Query key factory. Each key starts with its resource family, so
+ * invalidating a prefix such as `queryKeys.lists.all` covers the family.
  */
 
 import type { ListItemQuery } from "@/lib/types/listView";
@@ -80,8 +71,6 @@ export const queryKeys = {
   },
   dynamicCollections: {
     all: ["dynamic-collections"] as const,
-    items: (key: string, params?: Record<string, unknown>) =>
-      ["dynamic-collections", "items", key, params ?? null] as const,
   },
   contentDetail: {
     all: ["content-detail"] as const,

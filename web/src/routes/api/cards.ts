@@ -1,21 +1,11 @@
 import "@tanstack/react-start";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { getBackgroundCardImages } from "@/server/cards";
+import { getBackgroundCardImages } from "@/server/cards/backgroundCards";
+import { jsonResponse } from "@/server/json-response";
 
 const CARD_MANIFEST_CACHE_CONTROL =
   "private, max-age=3600, stale-while-revalidate=86400";
-
-function jsonResponse(
-  data: unknown,
-  status = 200,
-  headers: HeadersInit = {},
-) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json", ...headers },
-  });
-}
 
 export const Route = createFileRoute("/api/cards")({
   server: {

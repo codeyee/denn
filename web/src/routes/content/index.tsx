@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Navbar } from "@/components/layout/Navbar";
 import { ProtectedRoute } from "@/components/common/providers/ProtectedRoute";
 import { ContentType } from "@/lib/types";
-import { isValidContentType } from "@/lib/utils/contentTypeUtils";
+import { isValidContentType } from "@/lib/contentTypes";
 import { buildContentUrlById } from "@/lib/utils/navigationUtils";
 import { useContentItemResolutionQuery } from "@/lib/api/queries";
 import { requireAuthenticatedSession } from "@/lib/auth/protected-route";

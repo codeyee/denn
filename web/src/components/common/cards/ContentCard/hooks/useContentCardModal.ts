@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { ContentType } from "@/lib/types";
 import { Content } from "@/lib/types";
-import { getSourceApi } from "@/lib/utils/contentTypeUtils";
+import { getSourceApi } from "@/lib/contentTypes";
 
 export function useContentCardModal(item: Content) {
   const [isOpen, setIsOpen] = useState(false);

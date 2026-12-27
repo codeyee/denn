@@ -8,8 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
-import { ThemeProvider } from "@/components/common/providers/ThemeProvider";
-import { StoreProvider } from "@/providers/StoreProvider";
+import { ThemeProvider } from "next-themes";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { CountryProvider } from "@/components/common/providers/CountryProvider";
 import { ModerationPresentationProvider } from "@/components/common/providers/ModerationPresentationProvider";
@@ -129,30 +128,28 @@ function RootComponent() {
         enableSystem
         disableTransitionOnChange
       >
-        <StoreProvider>
-          <QueryProvider client={queryClient}>
-            <AuthSessionBootstrap session={session} />
-            <ToastProvider>
-              <CountryProvider />
-              <WebVitalsReporter />
-              <RouteFocusManager />
-              <ModerationPresentationProvider
-                visibilityEnabled={moderationVisibilityEnabled}
-                allowAdultContent={
-                  session.isAuthenticated &&
-                  session.user?.allow_adult_content === true
-                }
-              >
-                <Outlet />
-              </ModerationPresentationProvider>
-              <ClientOnly>
-                {import.meta.env.DEV ? (
-                  <TanStackRouterDevtools position="bottom-right" />
-                ) : null}
-              </ClientOnly>
-            </ToastProvider>
-          </QueryProvider>
-        </StoreProvider>
+        <QueryProvider client={queryClient}>
+          <AuthSessionBootstrap session={session} />
+          <ToastProvider>
+            <CountryProvider />
+            <WebVitalsReporter />
+            <RouteFocusManager />
+            <ModerationPresentationProvider
+              visibilityEnabled={moderationVisibilityEnabled}
+              allowAdultContent={
+                session.isAuthenticated &&
+                session.user?.allow_adult_content === true
+              }
+            >
+              <Outlet />
+            </ModerationPresentationProvider>
+            <ClientOnly>
+              {import.meta.env.DEV ? (
+                <TanStackRouterDevtools position="bottom-right" />
+              ) : null}
+            </ClientOnly>
+          </ToastProvider>
+        </QueryProvider>
       </ThemeProvider>
     </RootDocument>
   );

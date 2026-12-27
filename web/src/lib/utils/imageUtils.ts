@@ -66,13 +66,6 @@ export function getBannerMedia(
     : null;
 }
 
-export function getBannerImageUrl(
-  images: Image[] | undefined | null,
-  imageUrl?: string | null
-): string | null {
-  return getBannerMedia(images, imageUrl)?.imageUrl || null;
-}
-
 export function getCardImageUrl(
   images: Image[] | undefined | null,
   imageUrl?: string | null
