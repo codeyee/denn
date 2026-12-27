@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   ClientOnly,
   HeadContent,
@@ -18,6 +19,7 @@ import { AuthSessionBootstrap } from "@/components/routes/AuthSessionBootstrap";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
 import { RouteFocusManager } from "@/components/routes/RouteFocusManager";
 
+import { rememberViewer, requireSameViewer } from "@/lib/auth/viewer-data";
 import type { RouterContext } from "@/router";
 import { getSessionFn, getCountryFn } from "@/server/session";
 import { getRuntimeEnvFn } from "@/server/runtime-env";
@@ -26,7 +28,7 @@ import { getWebModerationVisibilityEnabledFn } from "@/server/moderation-visibil
 import appCss from "@/styles/globals.css?url";
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  beforeLoad: async () => {
+  beforeLoad: async ({ context, location, preload }) => {
     // Resolve once per request and merge into the router context. The
     // session and country flags need to be available to every route loader
     // (see lib/api/queries/server.ts which expects an authenticated
@@ -40,6 +42,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         getRuntimeEnvFn(),
         getWebModerationVisibilityEnabledFn(),
       ]);
+    // A preload must not reload the page: the click that follows checks again.
+    if (!preload) {
+      await requireSameViewer(context.queryClient, session, location.href);
+    }
     return { session, country, env, moderationVisibilityEnabled };
   },
   head: ({ match }) => {
@@ -110,6 +116,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   const { queryClient, session, moderationVisibilityEnabled } =
     Route.useRouteContext();
+
+  useEffect(() => {
+    rememberViewer(queryClient, session);
+  }, [queryClient, session]);
 
   return (
     <RootDocument>

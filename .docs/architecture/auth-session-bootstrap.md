@@ -46,6 +46,11 @@ Relevant code:
 - Login and registration requests have bounded deadlines. Successful
   auth invalidates router state before entering the destination route;
   logout navigates home before invalidation to avoid redirect loops.
+- Data loaded for one account does not outlive it. Sign-in, registration
+  and sign-out empty the query cache and the router's loader data through
+  [`viewer-data.ts`](../../web/src/lib/auth/viewer-data.ts). When the root
+  `beforeLoad` finds another account, or none, it reloads the document.
+  `unavailable` and `timeout` change nothing.
 - A protected route in `unavailable` or `timeout` state exposes a retry
   action rather than clearing credentials.
 

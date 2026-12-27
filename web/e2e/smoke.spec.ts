@@ -476,7 +476,7 @@ test("logout everywhere clears the local session and reaches the blacklist endpo
   );
 });
 
-test("a second account in the same tab starts without the data of the first", async ({
+test("a change of account clears the cached lists", async ({
   context,
   page,
 }) => {
@@ -492,7 +492,7 @@ test("a second account in the same tab starts without the data of the first", as
   await page.getByRole("menuitem", { name: /log ?out/i }).click();
   await page.getByRole("link", { name: "Login" }).click();
 
-  // Hold the new lists, so anything shown before them comes from memory.
+  // Hold the new lists until the page has rendered without them.
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
   await page.route("**/api/core/content/lists/?*", async (route) => {
@@ -509,6 +509,7 @@ test("a second account in the same tab starts without the data of the first", as
   await expect(
     page.getByRole("heading", { name: "Your Denn home" }),
   ).toBeAttached();
+  await expect(page.getByText("Phase 0 Fixture List")).toHaveCount(0);
   await requested;
   await expect(page.getByText("Phase 0 Fixture List")).toHaveCount(0);
   release();
@@ -516,22 +517,27 @@ test("a second account in the same tab starts without the data of the first", as
   expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
 });
 
-test("a page reloads for the account that another tab signed in", async ({
-  context,
-  page,
-}) => {
-  await authenticate(context);
-  await page.goto("/content/1");
-  await expect(page.getByRole("link", { name: "Login" })).toHaveCount(0);
-  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+for (const link of ["Denn home", "Skip to main content"]) {
+  test(`a change of account in another tab reloads the page on "${link}"`, async ({
+    context,
+    page,
+  }) => {
+    await authenticate(context);
+    await page.goto("/");
+    await expect(page.getByText("Phase 0 Fixture List").first()).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Open @phase0-fixture menu" }),
+    ).toBeVisible();
+    await page.evaluate(() => Object.assign(window, { sameDocument: true }));
 
-  await authenticate(context, "second-access");
-  await page.getByRole("link", { name: "Denn home" }).click();
+    await authenticate(context, "second-access");
+    await page.getByRole("link", { name: link }).press("Enter");
 
-  await expect(page.getByText("Second Account List").first()).toBeVisible();
-  await expect(page.getByText("Phase 0 Fixture List")).toHaveCount(0);
-  expect(await page.evaluate(() => "sameDocument" in window)).toBe(false);
-});
+    await expect(page.getByText("Second Account List").first()).toBeVisible();
+    await expect(page.getByText("Phase 0 Fixture List")).toHaveCount(0);
+    expect(await page.evaluate(() => "sameDocument" in window)).toBe(false);
+  });
+}
 
 test("one navigation keeps a bounded request id across web, core and proxy", async ({
   context,
