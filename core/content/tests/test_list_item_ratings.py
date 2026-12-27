@@ -1,3 +1,5 @@
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -376,3 +378,42 @@ class ListItemRatingsTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertEqual(len(response.data['member_ratings']), 1)
         self.assertEqual(Decimal(str(response.data['member_ratings'][0]['score'])), Decimal('8.0'))
+
+    def test_query_count_does_not_grow_with_rated_items(self):
+        url = reverse('content:lists:items-list', kwargs={'list_pk': self.shared_list.id})
+
+        def add_rated_items(first, last):
+            for number in range(first, last + 1):
+                item = ContentItem.objects.create(
+                    source_api=ContentItem.SourceAPI.TMDB,
+                    external_id=f'rated-{number}',
+                    content_type=ContentItem.ContentType.MOVIE,
+                )
+                ListItem.objects.create(
+                    user_list=self.shared_list,
+                    content_item=item,
+                    added_by=self.owner,
+                    context_status=ListItem.Status.COMPLETED,
+                )
+                for user in (self.member1, self.member2):
+                    Rating.objects.create(
+                        user=user, content_item=item, score=Decimal('8.0'),
+                    )
+
+        def read_list():
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(url)
+            rated = [
+                item for item in response.data['results']
+                if len(item['member_ratings']) == 2
+            ]
+            return len(queries), len(rated)
+
+        add_rated_items(1, 2)
+        few_queries, few_rated = read_list()
+        add_rated_items(3, 8)
+        many_queries, many_rated = read_list()
+
+        self.assertEqual((few_rated, many_rated), (2, 8))
+        self.assertEqual(many_queries, few_queries)
+        self.assertLessEqual(many_queries, 10)
