@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import {
   type AnyRouter,
   createMemoryHistory,
@@ -68,6 +69,7 @@ function renderApp(path: string) {
   const router: AnyRouter = createRouter({
     routeTree: root.addChildren(routes as never),
     history: createMemoryHistory({ initialEntries: [path] }),
+    context: { queryClient: new QueryClient() },
   } as never);
   visited = [];
   router.history.subscribe(

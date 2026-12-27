@@ -1,4 +1,5 @@
 import { getCsrfHeader } from "@/lib/auth/client";
+import { whileSameViewer } from "@/lib/auth/viewer-data";
 import { useAuthStore } from "@/stores/auth-store";
 
 const CONTENT_TYPE_JSON = "application/json";
@@ -19,9 +20,22 @@ export class ApiRequestError extends Error {
   }
 }
 
-export async function apiRequest<T = unknown>(
+export function apiRequest<T = unknown>(
   endpoint: string,
   config: RequestConfig = {},
+): Promise<T> {
+  return whileSameViewer(sendRequest<T>(endpoint, config)).catch((error) => {
+    if (error instanceof ApiRequestError && error.status === 401) {
+      useAuthStore.getState().clearSession();
+      useAuthStore.getState().setSessionResolution("expired");
+    }
+    throw error;
+  });
+}
+
+async function sendRequest<T>(
+  endpoint: string,
+  config: RequestConfig,
 ): Promise<T> {
   const { requiresAuth: _requiresAuth, headers = {}, ...rest } = config;
   const requestHeaders = new Headers(headers);
@@ -52,10 +66,6 @@ export async function apiRequest<T = unknown>(
       : {};
     const message = extractErrorMessage(errorData);
 
-    if (response.status === 401) {
-      useAuthStore.getState().clearSession();
-      useAuthStore.getState().setSessionResolution("expired");
-    }
     throw new ApiRequestError(
       response.status,
       errorData,
