@@ -619,3 +619,36 @@ func TestHomepage_BulkPartialEnrichment(t *testing.T) {
 		t.Errorf("Expected movie id '1', got %v", movieGroup.Results[0]["id"])
 	}
 }
+
+func TestHomepage_OmitsDetailOnlyLists(t *testing.T) {
+	video, games, spotify, books := defaultMocks()
+	count := 1
+	show := video.bulkTVShows[0].TVShow
+	show.NumberOfSeasons, show.Seasons = &count, []models.Season{{}}
+	album := spotify.bulkAlbums[0].Album
+	album.TotalTracks, album.Tracks = &count, []models.Track{{}}
+
+	w := doRequest(setupRouter(video, games, spotify, books), "/homepage")
+
+	var resp map[string]struct {
+		Results []map[string]any `json:"results"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("Failed to decode response: %v", err)
+	}
+	for key, fields := range map[string][2]string{
+		"tv-shows": {"seasons", "number_of_seasons"},
+		"albums":   {"tracks", "total_tracks"},
+	} {
+		if len(resp[key].Results) != 1 {
+			t.Fatalf("%s: expected 1 result, got %d", key, len(resp[key].Results))
+		}
+		item := resp[key].Results[0]
+		if _, found := item[fields[0]]; found {
+			t.Errorf("%s: %q must stay out of the homepage payload", key, fields[0])
+		}
+		if item[fields[1]] != float64(1) {
+			t.Errorf("%s: expected %q to stay, got %v", key, fields[1], item[fields[1]])
+		}
+	}
+}

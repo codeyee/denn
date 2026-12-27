@@ -150,7 +150,7 @@ var allKeys = []string{keyMovies, keyTVShows, keyGames, keyAlbums, keyBooks}
 
 // Homepage godoc
 // @Summary      Homepage — trending content with full detail enrichment
-// @Description  Two-phase parallel fan-out: (1) fetch trending/popular from all 5 services, (2) enrich with full detail objects. Returns MovieResponse, TVShowResponse, GameResponse, AlbumResponse, BookResponse objects preserving trending order. Country is read from the X-User-Country header.
+// @Description  Two-phase parallel fan-out: (1) fetch trending/popular from all 5 services, (2) enrich with full detail objects. Returns MovieResponse, TVShowResponse, GameResponse, AlbumResponse, BookResponse objects preserving trending order, without TV seasons or album tracks. Country is read from the X-User-Country header.
 // @Tags         Aggregate
 // @Produce      json
 // @Param        page            query    int     false  "Page number (min 1)"        default(1)   minimum(1)
@@ -315,7 +315,7 @@ func homepageCacheKey(page, limit int, country string) string {
 		country = "US"
 	}
 	return fmt.Sprintf(
-		"homepage:v3:adult-exclude:future-24h:p%d:l%d:c%s",
+		"homepage:v4:adult-exclude:future-24h:p%d:l%d:c%s",
 		page,
 		limit,
 		country,
@@ -530,7 +530,11 @@ func (h *Handler) enrichTVShows(ctx context.Context, td trendingData, country st
 	detailMap := make(map[string]models.TVShowResponse, len(bulkResults))
 	for _, br := range bulkResults {
 		if br.TVShow != nil {
-			detailMap[br.TVShow.ID] = br.TVShow.ToResponse()
+			detail := br.TVShow.ToResponse()
+			// Cards show number_of_seasons. The season list belongs to the
+			// detail endpoint and was about 28% of this payload.
+			detail.Seasons = nil
+			detailMap[br.TVShow.ID] = detail
 		}
 	}
 
@@ -563,7 +567,11 @@ func (h *Handler) enrichAlbums(ctx context.Context, td trendingData) ContentResu
 	var firstErr string
 	for _, br := range bulkResults {
 		if br.Album != nil {
-			detailMap[br.Album.ID] = br.Album.ToResponse()
+			detail := br.Album.ToResponse()
+			// Cards show total_tracks. The track list belongs to the
+			// detail endpoint and was about 41% of this payload.
+			detail.Tracks = nil
+			detailMap[br.Album.ID] = detail
 		} else if br.Error != "" && firstErr == "" {
 			firstErr = br.Error
 		}

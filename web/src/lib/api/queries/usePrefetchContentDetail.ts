@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { rootRouteId, useRouteContext } from "@tanstack/react-router";
 import { useCallback } from "react";
 
 import { contentItemActions } from "@/lib/api";
@@ -13,6 +14,10 @@ import { useAuthStore } from "@/stores/auth-store";
  * cache already has fresh data thanks to TanStack's built-in
  * `prefetchQuery` deduplication.
  *
+ * The country must be the one the detail route reads from its context.
+ * Any other source gives a different query key, and the click downloads
+ * the same detail again.
+ *
  * Intended to be wired to a `useHoverPrefetch` (200 ms intent) on
  * `ContentCard`/`ListItemCard`, so the network round-trip starts
  * before the user actually clicks.
@@ -25,15 +30,22 @@ export function usePrefetchContentDetail() {
       : "anonymous",
   );
 
+  const country = useRouteContext({
+    from: rootRouteId,
+    select: (context) => context.country ?? undefined,
+  });
+
   return useCallback(
-    (id: number, country?: string) => {
+    (id: number) => {
       if (!Number.isFinite(id) || id <= 0) return;
       void qc.prefetchQuery({
         queryKey: queryKeys.contentDetail.byId(id, viewerId, country),
         queryFn: () => contentItemActions.get(id, country),
+        // The page joins this request, so its own `retry: false` does not apply.
+        retry: false,
         staleTime: 5 * 60_000,
       });
     },
-    [qc, viewerId],
+    [country, qc, viewerId],
   );
 }

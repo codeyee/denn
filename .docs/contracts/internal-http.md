@@ -69,7 +69,9 @@ lists are trimmed, deduplicated, free of empty entries and in provider order.
 Only detail requests ask for these fields. Search, trending, browse and the
 homepage previews for movies, TV shows and games keep their previous provider
 queries (and cache keys). The homepage albums and books reuse the detail
-fetch, so they include `tracks[].explicit` and `subjects` too.
+fetch, so books include `subjects` too. The homepage omits `seasons` from TV
+shows and `tracks` from albums; `number_of_seasons` and `total_tracks` stay,
+and the lists come from the detail endpoints.
 
 `proxy` only forwards this data. The authority rules live in `core`
 (`provider-rule:v2`): TMDB `adult == true` and an IGDB `ESRB` rating of exactly

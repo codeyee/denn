@@ -72,6 +72,24 @@ test("release probe exposes the exact non-cacheable web commit", async ({
   });
 });
 
+test("hashed assets are cached for a year and a missing one is not", async ({
+  request,
+}) => {
+  const html = await (await request.get("/login")).text();
+  const assetPath = html.match(/\/assets\/[\w.-]+\.js/)?.[0];
+  if (!assetPath) throw new Error("The page references no script asset");
+
+  const asset = await request.get(assetPath);
+  expect(asset.status()).toBe(200);
+  expect(asset.headers()["cache-control"]).toBe(
+    "public, max-age=31536000, immutable",
+  );
+
+  const missing = await request.get("/assets/index-missing.js");
+  expect(missing.status()).toBe(404);
+  expect(missing.headers()["cache-control"] ?? "").not.toContain("max-age");
+});
+
 test("authenticated visitors cannot reopen login or registration", async ({
   context,
   page,

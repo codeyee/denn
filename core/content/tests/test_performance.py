@@ -1,10 +1,16 @@
-from django.test import TestCase, TransactionTestCase
-from django.contrib.auth.models import User
-from django.test.utils import override_settings
-from rest_framework.test import APITestCase
+from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
-from content.models import ContentItem, UserList, ListItem, Rating
+from django.contrib.auth.models import User
+from django.db import connection
+from django.db.models.signals import post_init
+from django.test import TestCase, TransactionTestCase
+from django.test.utils import CaptureQueriesContext, override_settings
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from content.models import ContentItem, ListItem, MovieDetail, Rating, UserList
 from content.services.dynamic_collections import sync_dynamic_collections
 
 
@@ -220,6 +226,98 @@ class APIPerformanceTests(APITestCase):
                 response = self.client.get('/api/content/lists/')
 
         self.assertEqual(response.status_code, 200)
+
+    def test_lists_load_only_the_items_they_return(self):
+        """GET /lists/?items_size=N must not read the rest of the library."""
+        second_list = UserList.objects.create(owner=self.user, name='Second list')
+        for list_item in self.user_list.items.all()[:5]:
+            ListItem.objects.create(
+                user_list=second_list,
+                content_item=list_item.content_item,
+                added_by=self.user,
+            )
+        loaded = []
+        post_init.connect(
+            lambda instance, **_: loaded.append(instance.pk),
+            sender=ListItem,
+            weak=False,
+            dispatch_uid='loaded-list-items',
+        )
+        self.addCleanup(
+            post_init.disconnect, sender=ListItem, dispatch_uid='loaded-list-items',
+        )
+
+        response = self.client.get('/api/content/lists/', {'items_size': 3})
+
+        self.assertEqual(response.status_code, 200)
+        returned = {
+            user_list['name']: [item['id'] for item in user_list['items']]
+            for user_list in response.data['results']
+            if user_list['list_type'] != 'DYNAMIC'
+        }
+        expected = {
+            user_list.name: list(
+                user_list.items.order_by('list_order', '-added_at')
+                .values_list('id', flat=True)[:3]
+            )
+            for user_list in (self.user_list, second_list)
+        }
+        self.assertEqual(returned, expected)
+        self.assertEqual(len(loaded), 6)
+        item_counts = {
+            user_list['name']: user_list['item_count']
+            for user_list in response.data['results']
+        }
+        self.assertEqual(item_counts['Performance Test List'], 20)
+
+    def _seed_lists_with_stale_detail(self, count):
+        for index in range(count):
+            content_item = ContentItem.objects.create(
+                source_api='tmdb',
+                external_id=f'stale-{index}',
+                content_type='MOVIE',
+            )
+            MovieDetail.objects.create(content_item=content_item, title=f'Movie {index}')
+            MovieDetail.objects.filter(content_item=content_item).update(
+                last_refreshed_at=timezone.now() - timedelta(days=400),
+            )
+            ListItem.objects.create(
+                user_list=UserList.objects.create(owner=self.user, name=f'List {index}'),
+                content_item=content_item,
+                added_by=self.user,
+            )
+
+    def test_lists_with_items_hydrate_once_and_never_wait_for_providers(self):
+        """Home lists serve stale rows in one hydration for every list."""
+        self.user_list.delete()
+        orchestrator = 'content.services.source_data_orchestrator'
+        query_counts = []
+        for total in (2, 5):
+            UserList.objects.exclude(list_type='DYNAMIC').delete()
+            ContentItem.objects.all().delete()
+            self._seed_lists_with_stale_detail(total)
+            # A fresh instance: the first request caches preferences on the user.
+            self.client.force_authenticate(user=User.objects.get(pk=self.user.pk))
+            with patch(f'{orchestrator}._proxy_fetch') as proxy, patch(
+                f'{orchestrator}._schedule_stale_refresh', return_value=total,
+            ) as schedule, CaptureQueriesContext(connection) as queries:
+                response = self.client.get(
+                    '/api/content/lists/',
+                    {'items_size': 8, 'source_fields': 'id,is_stale'},
+                )
+
+            self.assertEqual(response.status_code, 200)
+            proxy.assert_not_called()
+            schedule.assert_called_once()
+            served = [
+                item['content_item']['source_data']['is_stale']
+                for user_list in response.data['results']
+                for item in user_list['items']
+            ]
+            self.assertEqual(served, [True] * total)
+            query_counts.append(len(queries))
+
+        self.assertEqual(query_counts[0], query_counts[1])
 
     def test_list_detail_endpoint_query_count(self):
         """Test that GET /lists/:id/ endpoint is optimized."""
