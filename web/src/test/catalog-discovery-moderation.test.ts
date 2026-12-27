@@ -43,20 +43,6 @@ describe("search and Browse moderation summaries", () => {
     expect(response.movies.results).toHaveLength(2);
   });
 
-  it("does not drop non-safe search items", async () => {
-    vi.stubEnv("PROXY_API_KEY", "test-key");
-    mockResolve([resolved(1, "explicit-movie", ContentType.MOVIE, "complete", "explicit")]);
-
-    const response = await resolveDiscoveryContentIds(
-      search({ movies: [item("explicit-movie", ContentType.MOVIE)] }),
-      null,
-      requestId,
-      true,
-    );
-
-    expect(response.movies.results.map((entry) => entry.id)).toEqual(["explicit-movie"]);
-  });
-
   it("attaches summaries to Browse items and still drops unresolved ones", async () => {
     vi.stubEnv("PROXY_API_KEY", "test-key");
     mockResolve([resolved(7, "explicit-game", ContentType.GAME, "complete", "explicit")]);

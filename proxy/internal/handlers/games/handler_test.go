@@ -11,22 +11,9 @@ import (
 	"github.com/codeyee/denn-proxy/internal/clients"
 	"github.com/codeyee/denn-proxy/internal/providers/igdb"
 	gamesservice "github.com/codeyee/denn-proxy/internal/services/games/service"
+	"github.com/codeyee/denn-proxy/internal/testutil"
 	"github.com/gin-gonic/gin"
 )
-
-// Mock RoundTripper. Returning a *http.Response without an error keeps the
-// per-test setup terse; failures are signalled via the response body/status.
-type RoundTripFunc func(req *http.Request) *http.Response
-
-func (f RoundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
-	return f(req), nil
-}
-
-func NewTestClient(fn RoundTripFunc) *http.Client {
-	return &http.Client{
-		Transport: fn,
-	}
-}
 
 func setupTestHandler(client *http.Client) *gin.Engine {
 	gin.SetMode(gin.TestMode)
@@ -63,7 +50,7 @@ func TestSearch(t *testing.T) {
 		}
 	]`
 
-	client := NewTestClient(func(req *http.Request) *http.Response {
+	client := testutil.ClientFunc(func(req *http.Request) *http.Response {
 		if req.URL.String() == igdb.AuthURL {
 			return &http.Response{
 				StatusCode: 200,
@@ -143,7 +130,7 @@ func TestDetail(t *testing.T) {
 		}
 	]`
 
-	client := NewTestClient(func(req *http.Request) *http.Response {
+	client := testutil.ClientFunc(func(req *http.Request) *http.Response {
 		if req.URL.String() == igdb.AuthURL {
 			return &http.Response{
 				StatusCode: 200,
@@ -153,16 +140,6 @@ func TestDetail(t *testing.T) {
 		}
 
 		if strings.Contains(req.URL.String(), "/games") {
-			// Verify body contains id filter
-			bodyBytes, _ := io.ReadAll(req.Body)
-			bodyStr := string(bodyBytes)
-			if !strings.Contains(bodyStr, "where id = (123)") {
-				// The service might use `where id = (123);`
-				// Or `where id = 123;` ?
-				// Actually `details` template is usually specific.
-				// But let's just return success for /games endpoint generally for this mock if not strictly checking body exact match.
-				// However, we should be reasonably strict.
-			}
 			return &http.Response{
 				StatusCode: 200,
 				Body:       io.NopCloser(strings.NewReader(mockDetailResponse)),

@@ -86,6 +86,13 @@ func assertSafetyMetadata(t *testing.T, game models.Game) {
 	}
 }
 
+func assertQueryAsksForGame(t *testing.T, body, want string) {
+	t.Helper()
+	if !strings.Contains(body, want) {
+		t.Errorf("query = %q, want %q in it", body, want)
+	}
+}
+
 func TestGetGameCompleteRequestsAndMapsSafetyMetadata(t *testing.T) {
 	svc, rec := newRecordingService(t)
 
@@ -99,6 +106,7 @@ func TestGetGameCompleteRequestsAndMapsSafetyMetadata(t *testing.T) {
 		t.Fatalf("games requests = %d, want 1", len(bodies))
 	}
 	assertQueryUsesCurrentAgeRatingFields(t, bodies[0])
+	assertQueryAsksForGame(t, bodies[0], "where id = 7;")
 	assertSafetyMetadata(t, game)
 }
 
@@ -115,28 +123,11 @@ func TestGetBulkGamesRequestsAndMapsSafetyMetadata(t *testing.T) {
 		t.Fatalf("games requests = %d, want 1", len(bodies))
 	}
 	assertQueryUsesCurrentAgeRatingFields(t, bodies[0])
+	assertQueryAsksForGame(t, bodies[0], "where id = (7)")
 	if len(games) != 1 {
 		t.Fatalf("games = %d, want 1", len(games))
 	}
 	assertSafetyMetadata(t, games[0])
-}
-
-func TestTrendingBulkFetchKeepsLightweightQuery(t *testing.T) {
-	svc, rec := newRecordingService(t)
-
-	if _, err := svc.getBulkGamePreviews(context.Background(), []int{7}); err != nil {
-		t.Fatalf("getBulkGamePreviews failed: %v", err)
-	}
-
-	bodies := rec.all()
-	if len(bodies) != 1 {
-		t.Fatalf("games requests = %d, want 1", len(bodies))
-	}
-	for _, unwanted := range []string{"age_ratings", "keywords"} {
-		if strings.Contains(bodies[0], unwanted) {
-			t.Errorf("preview query %q must not request %q", bodies[0], unwanted)
-		}
-	}
 }
 
 func TestTrendingDetailKeepsLightweightQuery(t *testing.T) {

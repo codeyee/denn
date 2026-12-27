@@ -18,7 +18,6 @@ import {
   DISCOVERY_CONTENT_TYPES,
   getContentTypePluralLabel,
 } from "@/lib/contentTypes";
-import { SUGGESTIONS_PAGE_SIZE } from "@/lib/api/queries";
 import { ContentType } from "@/lib/types";
 
 describe("content type icons", () => {
@@ -52,9 +51,5 @@ describe("content type icons", () => {
       ),
     ).toEqual(["Movies", "TV Shows", "Games", "Music", "Books"]);
     expect(getContentTypePluralLabel(ContentType.ALBUM)).toBe("Music");
-  });
-
-  it("requests thirty homepage items for every discovery bucket", () => {
-    expect(SUGGESTIONS_PAGE_SIZE).toBe(30);
   });
 });

@@ -2,7 +2,6 @@
 import json
 import unittest
 from copy import deepcopy
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -10,12 +9,7 @@ from content.moderation.client import JevModerationClient, ModerationJudgment, U
 from content.moderation.errors import ModerationSkipped, ModerationUnavailable
 import content.moderation.evaluation_orchestration as evaluator
 from content.moderation.policy import PolicyThresholds
-
-FIXTURE = Path(__file__).parent / "fixtures" / "jev_moderation_gold_cases_v2.json"
-
-
-def load_fixture():
-    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+from content.tests.fixtures import load_gold_cases as load_fixture
 
 
 def judgment(safe, explicit, review, *, model="jev-1.13.0", usage=None):

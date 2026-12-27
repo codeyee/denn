@@ -1,26 +1,14 @@
 import { test, expect } from "./support/test";
-import { fixtureUrl } from "./support/fixture";
+import {
+  authenticate,
+  fetchFixtureRequests,
+  fixtureUrl,
+  resetFixture,
+} from "./support/fixture";
 
 test.beforeEach(async ({ context, request }) => {
-  await request.post(`${fixtureUrl}/__fixture__/reset`);
-  await context.addCookies([
-    {
-      name: "auth-token",
-      value: "fixture-access",
-      domain: "127.0.0.1",
-      path: "/",
-      sameSite: "Lax",
-      httpOnly: true,
-    },
-    {
-      name: "refresh-token",
-      value: "fixture-refresh",
-      domain: "127.0.0.1",
-      path: "/",
-      sameSite: "Lax",
-      httpOnly: true,
-    },
-  ]);
+  await resetFixture(request);
+  await authenticate(context);
 });
 
 test("hover does not mutate persisted content @regression", async ({
@@ -31,28 +19,20 @@ test("hover does not mutate persisted content @regression", async ({
   await expect(page.getByText("Phase Zero Movie").first()).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(450);
-  const initial = await request.get(`${fixtureUrl}/__fixture__/requests`);
-  const initialRequests = (await initial.json()) as Array<{
-    method: string;
-    path: string;
-  }>;
+  const initialRequests = await fetchFixtureRequests(request);
   expect(
     initialRequests.filter(
       ({ method, path }) =>
         method === "POST" && path === "/api/content/resolve-ids/",
     ),
   ).toHaveLength(1);
-  await request.post(`${fixtureUrl}/__fixture__/reset`);
+  await resetFixture(request);
   await page
     .getByRole("link", { name: "View details for Phase Zero Movie" })
     .hover();
   await page.waitForTimeout(350);
 
-  const recorded = await request.get(`${fixtureUrl}/__fixture__/requests`);
-  const requests = (await recorded.json()) as Array<{
-    method: string;
-    path: string;
-  }>;
+  const requests = await fetchFixtureRequests(request);
   const hoverMutations = requests.filter(
     ({ method, path }) =>
       method === "POST" && path.startsWith("/api/content/"),
@@ -155,7 +135,7 @@ test("a hovered card downloads its detail only once @regression", async ({
   });
   await expect(card.first()).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await request.post(`${fixtureUrl}/__fixture__/reset`);
+  await resetFixture(request);
 
   await card.first().hover();
   await page.waitForTimeout(600);
@@ -165,11 +145,7 @@ test("a hovered card downloads its detail only once @regression", async ({
   ).toBeVisible();
   await page.waitForLoadState("networkidle");
 
-  const recorded = await request.get(`${fixtureUrl}/__fixture__/requests`);
-  const requests = (await recorded.json()) as Array<{
-    method: string;
-    path: string;
-  }>;
+  const requests = await fetchFixtureRequests(request);
   expect(
     requests.filter(
       ({ method, path }) => method === "GET" && path === "/api/content/1/",
@@ -240,11 +216,7 @@ for (const detailDelayMs of [500, 2_000, 6_500]) {
     ).toBeVisible({ timeout: detailDelayMs + 5_000 });
     await page.waitForLoadState("networkidle");
 
-    const recorded = await request.get(`${fixtureUrl}/__fixture__/requests`);
-    const requests = (await recorded.json()) as Array<{
-      method: string;
-      path: string;
-    }>;
+    const requests = await fetchFixtureRequests(request);
     expect(
       requests.filter(
         ({ method, path }) =>

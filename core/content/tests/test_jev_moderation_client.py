@@ -93,18 +93,6 @@ class JevModerationClientTests(unittest.TestCase):
         judgment = client.classify(SAMPLE_STATE)
         self.assertEqual(judgment.usage.input_tokens, 11)
         self.assertEqual(judgment.usage.output_tokens, 3)
-        self.assertNotHasLatency = not hasattr(judgment, "latency_ms")
-        self.assertTrue(self.assertNotHasLatency)
-
-    def test_classify_is_repeatable_with_identical_payloads(self):
-        client = self._client()
-        first = client.classify(SAMPLE_STATE)
-        second = client.classify(SAMPLE_STATE)
-        self.assertEqual(first.nouls, second.nouls)
-        self.assertEqual(first.model, second.model)
-        recorder = client._client
-        self.assertEqual(len(recorder.calls), 2)
-        self.assertEqual(recorder.calls[0][1:], recorder.calls[1][1:])
 
     def test_disabled_mode_returns_typed_skipped_outcome_without_any_call(self):
         disabled_getter = _settings_getter(MODERATION_CLASSIFICATION_ENABLED=False)

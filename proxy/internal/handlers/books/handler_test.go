@@ -11,21 +11,9 @@ import (
 	"github.com/codeyee/denn-proxy/internal/clients"
 	"github.com/codeyee/denn-proxy/internal/providers/openlibrary"
 	booksservice "github.com/codeyee/denn-proxy/internal/services/books/service"
+	"github.com/codeyee/denn-proxy/internal/testutil"
 	"github.com/gin-gonic/gin"
 )
-
-// Mock RoundTripper
-type RoundTripFunc func(req *http.Request) *http.Response
-
-func (f RoundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
-	return f(req), nil
-}
-
-func NewTestClient(fn RoundTripFunc) *http.Client {
-	return &http.Client{
-		Transport: fn,
-	}
-}
 
 func setupTestHandler(client *http.Client) *gin.Engine {
 	gin.SetMode(gin.TestMode)
@@ -57,7 +45,7 @@ func TestSearch(t *testing.T) {
 		]
 	}`
 
-	client := NewTestClient(func(req *http.Request) *http.Response {
+	client := testutil.ClientFunc(func(req *http.Request) *http.Response {
 		if strings.Contains(req.URL.String(), "/search.json") {
 			if req.URL.Query().Get("q") != "test" {
 				return &http.Response{
@@ -121,7 +109,7 @@ func TestDetail(t *testing.T) {
 		]
 	}`
 
-	client := NewTestClient(func(req *http.Request) *http.Response {
+	client := testutil.ClientFunc(func(req *http.Request) *http.Response {
 		if strings.Contains(req.URL.String(), "/search.json") {
 			q := req.URL.Query().Get("q")
 			if q == "key:/works/OL123W" {
@@ -177,7 +165,7 @@ func TestTrending(t *testing.T) {
 		]
 	}`
 
-	client := NewTestClient(func(req *http.Request) *http.Response {
+	client := testutil.ClientFunc(func(req *http.Request) *http.Response {
 		if strings.Contains(req.URL.String(), "/search.json") {
 			q := req.URL.Query().Get("q")
 			sort := req.URL.Query().Get("sort")

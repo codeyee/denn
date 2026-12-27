@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { resetFixture } from "./support/fixture";
+import { authenticate, resetFixture } from "./support/fixture";
 import { expect, test } from "./support/test";
 
 const VISUAL_ROUTES = [
@@ -11,28 +11,9 @@ const VISUAL_ROUTES = [
   "/search?q=phase",
 ] as const;
 
-const AUTH_COOKIES = [
-  {
-    name: "auth-token",
-    value: "fixture-access",
-    domain: "127.0.0.1",
-    path: "/",
-    sameSite: "Lax" as const,
-    httpOnly: true,
-  },
-  {
-    name: "refresh-token",
-    value: "fixture-refresh",
-    domain: "127.0.0.1",
-    path: "/",
-    sameSite: "Lax" as const,
-    httpOnly: true,
-  },
-];
-
 test.beforeEach(async ({ context, request }) => {
   await resetFixture(request);
-  await context.addCookies(AUTH_COOKIES);
+  await authenticate(context);
 });
 
 for (const route of VISUAL_ROUTES) {

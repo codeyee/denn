@@ -3,13 +3,12 @@ import { dirname, resolve } from "node:path";
 import type {
   APIRequestContext,
   Browser,
-  BrowserContext,
   Page,
   TestInfo,
 } from "@playwright/test";
 
 import { test, expect } from "./support/test";
-import { fixtureUrl } from "./support/fixture";
+import { authenticate, fixtureUrl, resetFixture } from "./support/fixture";
 
 interface Sample {
   ttfb: number;
@@ -85,27 +84,6 @@ async function installObservers(page: Page) {
   });
 }
 
-async function addAuthCookies(context: BrowserContext) {
-  await context.addCookies([
-    {
-      name: "auth-token",
-      value: "fixture-access",
-      domain: "127.0.0.1",
-      path: "/",
-      sameSite: "Lax",
-      httpOnly: true,
-    },
-    {
-      name: "refresh-token",
-      value: "fixture-refresh",
-      domain: "127.0.0.1",
-      path: "/",
-      sameSite: "Lax",
-      httpOnly: true,
-    },
-  ]);
-}
-
 async function capture(page: Page, path: string): Promise<Sample> {
   await page.goto(path, { waitUntil: "networkidle" });
   await page.locator("body").click({ position: { x: 8, y: 8 } });
@@ -165,7 +143,7 @@ async function recordBaseline(
   request: APIRequestContext,
   flowEntries: [string, Flow][],
 ): Promise<Baseline> {
-  await request.post(`${fixtureUrl}/__fixture__/reset`);
+  await resetFixture(request);
   const baseline: Baseline = {};
 
   for (const [flow, { path, authenticated }] of flowEntries) {
@@ -179,7 +157,7 @@ async function recordBaseline(
         });
       }
       const context = await browser.newContext();
-      if (authenticated) await addAuthCookies(context);
+      if (authenticated) await authenticate(context);
       const page = await context.newPage();
       await installObservers(page);
       cold.push(await capture(page, path));

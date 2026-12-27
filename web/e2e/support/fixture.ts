@@ -1,4 +1,4 @@
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, BrowserContext } from "@playwright/test";
 
 const fixtureCorePort = process.env.E2E_FIXTURE_CORE_PORT ?? "18000";
 
@@ -27,4 +27,22 @@ export async function fetchFixtureRequests(request: APIRequestContext) {
     throw new Error(`Fixture request log failed (${response.status()})`);
   }
   return response.json() as Promise<FixtureRequest[]>;
+}
+
+export async function authenticate(
+  context: BrowserContext,
+  access = "fixture-access",
+) {
+  await context.addCookies(
+    [
+      { name: "auth-token", value: access },
+      { name: "refresh-token", value: "fixture-refresh" },
+    ].map((cookie) => ({
+      ...cookie,
+      domain: "127.0.0.1",
+      path: "/",
+      sameSite: "Lax" as const,
+      httpOnly: true,
+    })),
+  );
 }

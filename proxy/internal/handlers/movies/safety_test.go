@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/codeyee/denn-proxy/internal/testutil"
 )
 
 const safetyMovieFixture = `{
@@ -24,7 +26,7 @@ const safetyMovieFixture = `{
 func safetyTestHandler(t *testing.T) http.Handler {
 	t.Helper()
 
-	client := NewTestClient(func(req *http.Request) *http.Response {
+	client := testutil.ClientFunc(func(req *http.Request) *http.Response {
 		return &http.Response{
 			StatusCode: 200,
 			Body:       io.NopCloser(strings.NewReader(safetyMovieFixture)),

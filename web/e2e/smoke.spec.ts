@@ -1,44 +1,17 @@
 import { test, expect } from "./support/test";
-import type {
-  APIRequestContext,
-  BrowserContext,
-  Page,
-} from "@playwright/test";
-import { fixtureUrl } from "./support/fixture";
+import type { Page } from "@playwright/test";
+import {
+  authenticate,
+  fetchFixtureRequests,
+  fixtureUrl,
+  resetFixture,
+} from "./support/fixture";
 
 const fixtureUser = {
   email: "phase0@example.test",
   password: "fixture-password",
 };
 const fixtureBuildSha = "f".repeat(40);
-
-async function resetFixture(request: APIRequestContext) {
-  await request.post(`${fixtureUrl}/__fixture__/reset`);
-}
-
-async function authenticate(
-  context: BrowserContext,
-  access = "fixture-access",
-) {
-  await context.addCookies([
-    {
-      name: "auth-token",
-      value: access,
-      domain: "127.0.0.1",
-      path: "/",
-      sameSite: "Lax",
-      httpOnly: true,
-    },
-    {
-      name: "refresh-token",
-      value: "fixture-refresh",
-      domain: "127.0.0.1",
-      path: "/",
-      sameSite: "Lax",
-      httpOnly: true,
-    },
-  ]);
-}
 
 function captureUnexpectedConsole(page: Page) {
   const errors: string[] = [];
@@ -173,13 +146,7 @@ test("public profile, tabs and public navigation work anonymously", async ({
   ).toBeVisible();
   await expect(page.getByText("Stories across every medium.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit profile" })).toHaveCount(0);
-  const recordedProfileReads = await request.get(
-    `${fixtureUrl}/__fixture__/requests`,
-  );
-  const profileReads = (await recordedProfileReads.json()) as Array<{
-    service: string;
-    path: string;
-  }>;
+  const profileReads = await fetchFixtureRequests(request);
   expect(
     profileReads.some(({ path }) => path === "/api/profiles/phase0-fixture/"),
   ).toBe(true);
@@ -469,8 +436,7 @@ test("logout everywhere clears the local session and reaches the blacklist endpo
   expect(authCookieNames).not.toContain("auth-token");
   expect(authCookieNames).not.toContain("refresh-token");
 
-  const recorded = await request.get(`${fixtureUrl}/__fixture__/requests`);
-  const requests = (await recorded.json()) as Array<{ path: string }>;
+  const requests = await fetchFixtureRequests(request);
   expect(requests.some(({ path }) => path === "/api/auth/logout-all/")).toBe(
     true,
   );
@@ -552,13 +518,7 @@ test("one navigation keeps a bounded request id across web, core and proxy", asy
   const response = await page.goto("/");
   expect(response?.headers()["x-request-id"]).toBe("phase0-correlation-01");
 
-  const recorded = await request.get(`${fixtureUrl}/__fixture__/requests`);
-  const requests = (await recorded.json()) as Array<{
-    service: string;
-    path: string;
-    request_id: string;
-    consumer: string | null;
-  }>;
+  const requests = await fetchFixtureRequests(request);
   const downstream = requests.filter(({ path }) => path.startsWith("/api/") || path.startsWith("/v1/"));
 
   expect(downstream.length).toBeGreaterThanOrEqual(3);
@@ -581,11 +541,7 @@ test("expired access token refreshes once and preserves the protected route", as
     page.getByRole("heading", { name: "Account settings" }),
   ).toBeVisible();
 
-  const recorded = await request.get(`${fixtureUrl}/__fixture__/requests`);
-  const requests = (await recorded.json()) as Array<{
-    method: string;
-    path: string;
-  }>;
+  const requests = await fetchFixtureRequests(request);
   expect(
     requests.filter(({ path }) => path === "/api/auth/token/refresh/"),
   ).toHaveLength(1);

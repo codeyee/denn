@@ -106,4 +106,11 @@ func (c *MemoryCache) Expire(_ context.Context, key string, ttl time.Duration) (
 	return true, nil
 }
 
+// Len reports how many values are stored.
+func (c *MemoryCache) Len() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.data)
+}
+
 func (c *MemoryCache) Close() error { return nil }

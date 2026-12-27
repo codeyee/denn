@@ -1,19 +1,12 @@
 """Deterministic classification-report tests; no client, Jev, or database calls."""
-import json
 import unittest
-from pathlib import Path
 
 from content.moderation.evaluation_cases import GOLD_CLASSES
 from content.moderation.evaluation_metrics import (
     EvaluationReportValidationError,
     build_evaluation_report,
 )
-
-FIXTURE = Path(__file__).parent / "fixtures" / "jev_moderation_gold_cases_v2.json"
-
-
-def dataset():
-    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+from content.tests.fixtures import load_gold_cases as dataset
 
 
 def observation(case, prediction, *, policy=None, attempted=True, received=True,

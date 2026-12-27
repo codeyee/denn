@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/codeyee/denn-proxy/internal/clients"
+	"github.com/codeyee/denn-proxy/internal/testutil"
 )
 
 func TestGetPopularTVShows(t *testing.T) {
@@ -47,18 +48,8 @@ func TestGetPopularTVShows(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mockBody, _ := json.Marshal(tt.mockResponse)
-
-			mockTransport := &MockRoundTripper{
-				Response: &http.Response{
-					StatusCode: tt.mockStatus,
-					Body:       io.NopCloser(bytes.NewReader(mockBody)),
-					Header:     make(http.Header),
-				},
-			}
-
-			cache := NewMockCache()
-			opts := []clients.ClientOption{clients.WithHTTPClient(&http.Client{Transport: mockTransport})}
+			cache := testutil.NewMemoryCache()
+			opts := []clients.ClientOption{clients.WithHTTPClient(testutil.HTTPClient(testutil.StaticJSON(tt.mockStatus, tt.mockResponse)))}
 			if tt.wantErr {
 				opts = append(opts, clients.WithNoRetry())
 			}
@@ -97,7 +88,7 @@ func TestGetPopularTVShows(t *testing.T) {
 
 func TestSearchTVShowsScopesCacheByAdultPolicy(t *testing.T) {
 	var includeAdultValues []string
-	transport := roundTripFunc(func(req *http.Request) (*http.Response, error) {
+	transport := testutil.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
 		includeAdultValues = append(includeAdultValues, req.URL.Query().Get("include_adult"))
 		return &http.Response{
 			StatusCode: http.StatusOK,
@@ -105,7 +96,7 @@ func TestSearchTVShowsScopesCacheByAdultPolicy(t *testing.T) {
 			Header:     make(http.Header),
 		}, nil
 	})
-	cache := NewMockCache()
+	cache := testutil.NewMemoryCache()
 	client := NewClient(
 		"test-key",
 		cache,
@@ -124,7 +115,7 @@ func TestSearchTVShowsScopesCacheByAdultPolicy(t *testing.T) {
 		includeAdultValues[1] != "true" {
 		t.Fatalf("unexpected include_adult values: %v", includeAdultValues)
 	}
-	if len(cache.data) != 2 {
-		t.Fatalf("expected separate cache entries for both policies, got %d", len(cache.data))
+	if cache.Len() != 2 {
+		t.Fatalf("expected separate cache entries for both policies, got %d", cache.Len())
 	}
 }
