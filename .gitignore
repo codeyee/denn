@@ -120,6 +120,7 @@ web/.yarn/*
 web/coverage/
 web/test-results/
 web/.output/
+web/.nitro/
 web/.tanstack/
 web/.vinxi/
 web/dist/
