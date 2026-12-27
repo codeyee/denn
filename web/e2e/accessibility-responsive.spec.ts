@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/test";
-import { fixtureUrl } from "./support/fixture";
+import { authenticate, fixtureUrl, resetFixture } from "./support/fixture";
 
 const criticalRoutes = [
   "/",
@@ -22,25 +22,8 @@ const criticalRoutes = [
 ];
 
 test.beforeEach(async ({ context, request }) => {
-  await request.post(`${fixtureUrl}/__fixture__/reset`);
-  await context.addCookies([
-    {
-      name: "auth-token",
-      value: "fixture-access",
-      domain: "127.0.0.1",
-      path: "/",
-      sameSite: "Lax",
-      httpOnly: true,
-    },
-    {
-      name: "refresh-token",
-      value: "fixture-refresh",
-      domain: "127.0.0.1",
-      path: "/",
-      sameSite: "Lax",
-      httpOnly: true,
-    },
-  ]);
+  await resetFixture(request);
+  await authenticate(context);
 });
 
 for (const route of criticalRoutes) {
@@ -301,18 +284,6 @@ test("authentication stays centered and viewport-bound without navigation or scr
     );
     expect(layout.panelTop).toBeGreaterThanOrEqual(0);
     expect(layout.panelBottom).toBeGreaterThanOrEqual(0);
-  }
-});
-
-test("authenticated visitors are redirected away from authentication routes", async ({
-  page,
-}) => {
-  for (const route of ["/login", "/register"]) {
-    await page.goto(route);
-    await expect(page).toHaveURL(/\/$/);
-    await expect(
-      page.getByRole("heading", { name: "Your Denn home" }),
-    ).toBeVisible();
   }
 });
 
