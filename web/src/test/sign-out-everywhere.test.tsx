@@ -162,6 +162,7 @@ describe("sign out everywhere", () => {
     await clickLogoutEverywhere();
     const button = screen.getByRole("button", { name: "Logout everywhere" });
     await waitFor(() => expect(button).toBeDisabled());
+    expect(screen.getByRole("button", { name: "Logout" })).toBeDisabled();
     fireEvent.click(button);
 
     expect(logoutEverywhere).toHaveBeenCalledOnce();
