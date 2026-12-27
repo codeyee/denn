@@ -17,8 +17,7 @@ class EmailLoginSerializer(serializers.Serializer):
         password = attrs.get('password')
 
         if email and password:
-            # The database does not enforce unique emails, so two accounts can
-            # share one. The password then decides which account logs in.
+            # Try each account that matches the email.
             user = None
             for username in User.objects.filter(email=email).order_by(
                 'pk',

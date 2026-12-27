@@ -58,13 +58,13 @@ class AccountEmailTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(User.objects.filter(username='third-user').exists())
 
-    def test_accounts_that_already_share_an_email_can_resend_it(self):
+    def test_profile_accepts_an_unchanged_email(self):
         User.objects.filter(pk=self.second.pk).update(email=self.first.email)
         self.second.refresh_from_db()
 
         self.assertEqual(self.patch_email(self.first.email).status_code, 200)
 
-    def test_accounts_that_share_an_email_log_in_with_their_own_password(self):
+    def test_login_matches_the_password(self):
         User.objects.filter(pk=self.second.pk).update(email=self.first.email)
 
         for user, password in (

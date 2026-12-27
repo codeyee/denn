@@ -58,9 +58,7 @@ class LogoutSerializer(serializers.Serializer):
     ]
 )
 class LogoutView(APIView):
-    # The refresh token is the credential, so logout also works after the
-    # one-hour access token expires. No throttle: the web server calls this for
-    # every user from one address, and a bad token fails before any query.
+    # The refresh token identifies the session to close.
     authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = []
