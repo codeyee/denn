@@ -186,8 +186,13 @@ async function callPublicCore(
   );
 }
 
+const NULL_BODY_STATUSES = new Set([204, 205, 304]);
+
 async function copyCoreResponse(response: Response, requestId: string) {
-  const responseBody = await response.arrayBuffer();
+  // A Response with one of these statuses throws if it gets a body, even an empty one.
+  const responseBody = NULL_BODY_STATUSES.has(response.status)
+    ? null
+    : await response.arrayBuffer();
   return new Response(responseBody, {
     status: response.status,
     headers: {
