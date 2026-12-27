@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { useAuthStore } from "@/stores/auth-store";
 import { ContentItem, ContentType, TVShowDetail } from "@/lib/types";
 import { useContentData } from "./hooks/useContentData";
@@ -71,15 +70,6 @@ export function ContentDetailPage({
     setFavorite.isPending ||
     deleteTracking.isPending;
 
-  const contentItemForModal = useMemo(() => {
-    if (!contentItem) return { source_api: "", external_id: "", content_type: "" };
-    return {
-      source_api: contentItem.source_api,
-      external_id: contentItem.external_id,
-      content_type: contentItem.content_type,
-    };
-  }, [contentItem]);
-
   if (loading) {
     return <ContentDetailSkeleton />;
   }
@@ -126,6 +116,15 @@ export function ContentDetailPage({
       moderationVisibilityEnabled,
     ),
   };
+
+  const seasons =
+    contentItem.content_type === ContentType.TV_SHOW &&
+    detailData &&
+    "seasons" in detailData &&
+    Array.isArray(detailData.seasons) &&
+    detailData.seasons.length > 0
+      ? (detailData as TVShowDetail).seasons
+      : undefined;
 
   const handleTrackingStatusChange = async (status: TrackingStatus) => {
     try {
@@ -274,29 +273,13 @@ export function ContentDetailPage({
         />
       )}
 
-      {activeUser && contentItem && (
+      {activeUser && (
         <AddToListModal
           isOpen={modals.isAddToListModalOpen}
           onOpenChange={modals.setIsAddToListModalOpen}
-          contentItem={contentItemForModal}
-          tvShowSeasons={
-            contentItem.content_type === ContentType.TV_SHOW &&
-              detailData &&
-              "seasons" in detailData &&
-              Array.isArray(detailData.seasons) &&
-              detailData.seasons.length > 0
-              ? (detailData as TVShowDetail).seasons
-              : undefined
-          }
-          tvShowId={
-            contentItem.content_type === ContentType.TV_SHOW &&
-              detailData &&
-              "seasons" in detailData &&
-              Array.isArray(detailData.seasons) &&
-              detailData.seasons.length > 0
-              ? contentItem.external_id
-              : undefined
-          }
+          contentItem={contentItem}
+          tvShowSeasons={seasons}
+          tvShowId={seasons ? contentItem.external_id : undefined}
         />
       )}
 

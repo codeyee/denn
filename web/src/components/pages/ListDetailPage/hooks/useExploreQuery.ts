@@ -229,8 +229,6 @@ function hasAnyExploreParam(params: URLSearchParams): boolean {
 
 export interface UseExploreQueryReturn {
   query: ListItemQuery;
-  setQuery: (next: ListItemQuery) => void;
-  patchQuery: (patch: Partial<ListItemQuery>) => void;
   setPage: (page: number) => void;
   setPageSize: (pageSize: PageSize) => void;
   setSort: (sort: SortClause[]) => void;
@@ -291,16 +289,6 @@ export function useExploreQuery(listId: number): UseExploreQueryReturn {
     [pathname, navigate],
   );
 
-  const setQuery = useCallback(
-    (next: ListItemQuery) => writeQuery(next),
-    [writeQuery],
-  );
-
-  const patchQuery = useCallback(
-    (patch: Partial<ListItemQuery>) => writeQuery({ ...query, ...patch }),
-    [query, writeQuery],
-  );
-
   const setPage = useCallback(
     (page: number) => writeQuery({ ...query, page: Math.max(1, page) }),
     [query, writeQuery],
@@ -349,8 +337,6 @@ export function useExploreQuery(listId: number): UseExploreQueryReturn {
 
   return {
     query,
-    setQuery,
-    patchQuery,
     setPage,
     setPageSize,
     setSort,

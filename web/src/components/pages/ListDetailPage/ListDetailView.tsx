@@ -100,7 +100,6 @@ export function ListDetailView({ controller }: { controller: Controller }) {
                   query={search.query}
                   results={search.results}
                   isLoading={search.isLoading}
-                  disabled={reordering.isReorderMode}
                   canSearchAll={search.canSearchAll}
                   hasSearchedAll={search.hasSearchedAll}
                   onQueryChange={search.setQuery}
@@ -133,7 +132,6 @@ export function ListDetailView({ controller }: { controller: Controller }) {
             </div>
             <ListSidebar
               list={data.list}
-              itemCount={data.totalItemCount}
               totalItemCount={data.totalItemCount}
               completedCount={data.completedCount}
               pendingCount={data.pendingCount}

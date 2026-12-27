@@ -16,6 +16,7 @@ import { TVShowDetailContent } from "../contents/TVShowDetailContent";
 import { SeasonDetailContent } from "../contents/SeasonDetailContent";
 import { GameDetailContent } from "../contents/GameDetailContent";
 import { BookDetailContent } from "../contents/BookDetailContent";
+import { DetailRow } from "./DetailRow";
 
 interface AboutSectionProps {
   detailData: MovieDetail | TVShowDetail | TVSeasonDetail | AlbumDetail | GameDetail | BookDetail | null;
@@ -83,30 +84,16 @@ export function AboutSection({
           <h2 className="text-2xl font-bold text-white mb-6">About</h2>
           <div className="mt-6 space-y-2">
             {releaseDate && (
-              <div>
-                <span className="text-white/60 font-bold">Release Date:</span>
-                <span className="text-white ml-2 font-sans">{releaseDate}</span>
-              </div>
+              <DetailRow label="Release Date:">{releaseDate}</DetailRow>
             )}
             {album.album_type && (
-              <div>
-                <span className="text-white/60 font-bold">Type:</span>
-                <span className="text-white ml-2 capitalize font-sans">{album.album_type}</span>
-              </div>
+              <DetailRow label="Type:" valueClassName="capitalize">{album.album_type}</DetailRow>
             )}
             {album.total_tracks !== undefined && (
-              <div>
-                <span className="text-white/60 font-bold">Tracks:</span>
-                <span className="text-white ml-2 font-sans">{album.total_tracks}</span>
-              </div>
+              <DetailRow label="Tracks:">{album.total_tracks}</DetailRow>
             )}
             {album.duration_minutes !== undefined && album.duration_minutes !== null && (
-              <div>
-                <span className="text-white/60 font-bold">Duration:</span>
-                <span className="text-white ml-2 font-sans">
-                  {Math.floor(album.duration_minutes)} minutes
-                </span>
-              </div>
+              <DetailRow label="Duration:">{Math.floor(album.duration_minutes)} minutes</DetailRow>
             )}
           </div>
           {album.external_url && (

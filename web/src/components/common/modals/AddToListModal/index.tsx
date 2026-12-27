@@ -44,7 +44,6 @@ export function AddToListModal({
   const fetchedContentItem = fetchedContent.data ?? null;
   const loadingContent = fetchedContent.isLoading;
 
-  // Determine effective data (props or fetched)
   const effectiveSeasons = useMemo(() => (tvShowSeasons && tvShowSeasons.length > 0)
     ? tvShowSeasons
     : (fetchedContentItem?.source_data as unknown as TVShowDetail)?.seasons || [], [tvShowSeasons, fetchedContentItem]);
@@ -96,7 +95,7 @@ export function AddToListModal({
   useEffect(() => {
     if (isOpen) {
       operations.setError(null);
-      seasonSelection.resetSelection();
+      seasonSelection.deselectAllSeasons();
       phases.resetPhases();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -107,7 +106,6 @@ export function AddToListModal({
       operations.setError(null);
       phases.resetPhases();
       onOpenChange(false);
-      // No need to refresh global store - modal uses local state only
     }
   };
 
@@ -251,21 +249,13 @@ export function AddToListModal({
           {isMultiSeasonShow && phases.modalPhase === 'selection' ? (
             <Button
               type="button"
-              onClick={() => phases.handleContinueToLists(
-                phases.addMode,
-                seasonSelection.selectedSeasons.size,
-                operations.setError
-              )}
+              onClick={() => phases.handleContinueToLists(operations.setError)}
               disabled={phases.addMode === 'seasons' && seasonSelection.selectedSeasons.size === 0}
               className="cursor-pointer min-h-[44px]"
             >
               Continue
             </Button>
           ) : (
-            // No "Add" or "Cancel" buttons in Lists phase, just Close (X) or click outside
-            // But we might want a "Done" button for mobile or clarity?
-            // Prompt says: "Closes on click X/DONE or outside modal."
-            // So maybe a "Done" button is good.
             <Button
               type="button"
               variant="default"

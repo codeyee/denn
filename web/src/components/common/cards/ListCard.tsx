@@ -6,7 +6,7 @@ import { Globe2, List as ListIcon, Package, Lock, Users, Zap } from "lucide-reac
 import { Card } from "./Card";
 import { ListType, type ListItem, type SourceData } from "@/lib/types";
 import { getCardImageUrl } from "@/lib/utils/imageUtils";
-import { useSettings } from "@/hooks/useSettings";
+import { useSettingsStore } from "@/stores/settings-store";
 
 export interface ListCardData {
   id: number;
@@ -22,17 +22,15 @@ interface ListCardProps {
   list: ListCardData;
   className?: string;
   badgeSlot?: ReactNode;
-  footerSlot?: ReactNode;
 }
 
 export function ListCard({
   list,
   className,
   badgeSlot,
-  footerSlot,
 }: ListCardProps) {
   const shouldReduceMotion = useReducedMotion();
-  const { settings } = useSettings();
+  const animationsEnabled = useSettingsStore((s) => s.animationsEnabled);
   const id = String(list.id);
   const title = list.name;
 
@@ -75,7 +73,7 @@ export function ListCard({
     if (
       backgroundImages.length <= 1 ||
       shouldReduceMotion ||
-      !settings.animationsEnabled
+      !animationsEnabled
     ) {
       return;
     }
@@ -87,7 +85,7 @@ export function ListCard({
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [backgroundImages.length, settings.animationsEnabled, shouldReduceMotion]);
+  }, [backgroundImages.length, animationsEnabled, shouldReduceMotion]);
 
   return (
     <div className="relative">
@@ -125,9 +123,6 @@ export function ListCard({
         <div className="pointer-events-none absolute right-3 top-3 z-30">
           {badgeSlot}
         </div>
-      ) : null}
-      {footerSlot ? (
-        <div className="mt-2 min-h-6 text-sm text-white/70">{footerSlot}</div>
       ) : null}
     </div>
   );

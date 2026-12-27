@@ -1,20 +1,14 @@
-import { ListItem, UserListDetail } from "@/lib/types";
+import { ListItem } from "@/lib/types";
+import type { ListViewActionProps } from "../listViewActions";
 import { GroupedItems } from "@/lib/types/listView";
 import { VerticalList } from "../../../../common/lists/VerticalList";
 import { ListItemRenderer } from "../ListItemRenderer";
 
-interface GroupedListViewProps {
+interface GroupedListViewProps extends ListViewActionProps {
   groups: GroupedItems<ListItem>[];
-  highlightedItemId: number | null;
-  list: UserListDetail;
-  currentUserId?: number;
-  onToggleStatus: (itemId: number, currentStatus: string) => void;
-  onDelete: (itemId: number) => void;
-  onRate: (item: ListItem) => void;
-  shouldInviteToRate: (item: ListItem) => boolean;
 }
 
-function GroupItemsBlock({
+export function GroupedListView({
   groups,
   highlightedItemId,
   list,
@@ -37,7 +31,7 @@ function GroupItemsBlock({
 
           {group.subGroups ? (
             <div className="pl-4">
-              <GroupItemsBlock
+              <GroupedListView
                 groups={group.subGroups}
                 highlightedItemId={highlightedItemId}
                 list={list}
@@ -49,7 +43,7 @@ function GroupItemsBlock({
               />
             </div>
           ) : (
-            <VerticalList spacing="md">
+            <VerticalList>
               {group.items.map((item) => (
                 <ListItemRenderer
                   key={item.id}
@@ -71,8 +65,4 @@ function GroupItemsBlock({
       ))}
     </div>
   );
-}
-
-export function GroupedListView(props: GroupedListViewProps) {
-  return <GroupItemsBlock {...props} />;
 }

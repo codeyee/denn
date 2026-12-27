@@ -61,7 +61,7 @@ export function ReorderListView({
         items={items.map((item) => item.id)}
         strategy={verticalListSortingStrategy}
       >
-        <VerticalList spacing="md">
+        <VerticalList>
           {items.map((item) => (
             <ListItemRenderer
               key={item.id}

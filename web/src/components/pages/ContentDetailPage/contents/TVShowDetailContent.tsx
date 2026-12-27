@@ -5,6 +5,8 @@ import { formatReleaseDate } from "@/lib/utils/dateUtils";
 import { formatAuthors } from "@/lib/utils/authorUtils";
 import { cn } from "@/lib/utils/tailwindUtils";
 import { PlatformsDisplay } from "../platforms/PlatformsDisplay";
+import { DetailRow } from "../components/DetailRow";
+import { ImdbLink } from "../components/ImdbLink";
 
 interface TVShowDetailContentProps {
   tvShow: TVShowDetail;
@@ -41,60 +43,24 @@ export function TVShowDetailContent({
 
           <div className="space-y-2">
             {releaseDate && (
-              <div>
-                <span className="text-white/60 font-bold">Release Date:</span>
-                <span className="text-white ml-2 font-sans">{releaseDate}</span>
-              </div>
+              <DetailRow label="Release Date:">{releaseDate}</DetailRow>
             )}
             {status && status !== "Ended" && (
-              <div>
-                <span className="text-white/60 font-bold">Status:</span>
-                <span className="text-white ml-2 font-sans">{status}</span>
-              </div>
+              <DetailRow label="Status:">{status}</DetailRow>
             )}
             {tvShow.number_of_seasons !== undefined && (
-              <div>
-                <span className="text-white/60 font-bold">Seasons:</span>
-                <span className="text-white ml-2 font-sans">
-                  {tvShow.number_of_seasons}
-                </span>
-              </div>
+              <DetailRow label="Seasons:">{tvShow.number_of_seasons}</DetailRow>
             )}
             {tvShow.number_of_episodes !== undefined && (
-              <div>
-                <span className="text-white/60 font-bold">Episodes:</span>
-                <span className="text-white ml-2 font-sans">
-                  {tvShow.number_of_episodes}
-                </span>
-              </div>
+              <DetailRow label="Episodes:">{tvShow.number_of_episodes}</DetailRow>
             )}
             {tvShow.authors && tvShow.authors.length > 0 && (
-              <div>
-                <span className="text-white/60 font-bold">Production:</span>
-                <span className="text-white ml-2 font-sans">
-                  {formatAuthors(tvShow.authors)}
-                </span>
-              </div>
+              <DetailRow label="Production:">{formatAuthors(tvShow.authors)}</DetailRow>
             )}
           </div>
 
           {tvShow.imdb_id && (
-            <div className="mt-6 flex flex-row gap-2">
-              <a
-                href={`https://www.imdb.com/title/${tvShow.imdb_id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex flex-row gap-2 hover:opacity-80 transition-opacity cursor-pointer"
-              >
-                <img
-                  src="/images/logos/imdb.svg"
-                  alt="IMDb"
-                  width={28}
-                  height={28}
-                  className="h-7 w-auto"
-                />
-              </a>
-            </div>
+            <ImdbLink imdbId={tvShow.imdb_id} />
           )}
         </div>
 

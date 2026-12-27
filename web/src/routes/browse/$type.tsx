@@ -10,12 +10,12 @@ import { z } from "zod";
 import { BrowsePage, type BrowsePageSearch } from "@/components/pages/BrowsePage";
 import { BrowseSkeleton } from "@/components/pages/BrowsePage/components/BrowseSkeleton";
 import { Navbar } from "@/components/layout/Navbar";
-import { CONTENT_TYPE_DEFINITIONS } from "@/lib/contentTypes";
+import { CONTENT_TYPE_DEFINITIONS, getBrowseContentType } from "@/lib/contentTypes";
 import {
   prefetchBrowseQuery,
   queryKeys,
 } from "@/lib/api/queries";
-import { ContentType, type BrowseResponse, type BrowseType } from "@/lib/types";
+import { type BrowseResponse, type BrowseType } from "@/lib/types";
 
 const browseSearchSchema = z
   .object({
@@ -93,7 +93,7 @@ export const Route = createFileRoute("/browse/$type")({
   },
   head: ({ params, loaderData }) => {
     const type = toBrowseType(params.type);
-    const definition = type ? CONTENT_TYPE_DEFINITIONS[definitionType(type)] : null;
+    const definition = type ? CONTENT_TYPE_DEFINITIONS[getBrowseContentType(type)] : null;
     const search = loaderData?.search;
     const familyPath = type ? `/browse/${type}` : "/browse";
     const canonical = search && !search.q
@@ -156,16 +156,6 @@ function toBrowseType(value: string): BrowseType | null {
   return ["movies", "tv-shows", "games", "music", "books"].includes(value)
     ? (value as BrowseType)
     : null;
-}
-
-function definitionType(type: BrowseType) {
-  switch (type) {
-    case "movies": return ContentType.MOVIE;
-    case "tv-shows": return ContentType.TV_SHOW;
-    case "games": return ContentType.GAME;
-    case "music": return ContentType.ALBUM;
-    case "books": return ContentType.BOOK;
-  }
 }
 
 function canonicalSearch(search: BrowsePageSearch) {

@@ -4,8 +4,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/common/ui/Button";
 import { SearchInput } from "@/components/common/ui/SearchInput";
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch";
-import { CONTENT_TYPE_DEFINITIONS } from "@/lib/contentTypes";
-import { ContentType, type BrowseType } from "@/lib/types";
+import { CONTENT_TYPE_DEFINITIONS, getBrowseContentType } from "@/lib/contentTypes";
+import { type BrowseType } from "@/lib/types";
 
 interface BrowseToolbarProps {
   type: BrowseType;
@@ -21,7 +21,7 @@ export function BrowseToolbar({
   query,
 }: BrowseToolbarProps) {
   const navigate = useNavigate({ from: "/browse/$type" });
-  const definition = CONTENT_TYPE_DEFINITIONS[definitionType(type)];
+  const definition = CONTENT_TYPE_DEFINITIONS[getBrowseContentType(type)];
 
   const updateSearch = useCallback((normalized: string) => {
     if (normalized === query) return;
@@ -129,14 +129,4 @@ function SortLink({
       {children}
     </button>
   );
-}
-
-function definitionType(type: BrowseType) {
-  switch (type) {
-    case "movies": return ContentType.MOVIE;
-    case "tv-shows": return ContentType.TV_SHOW;
-    case "games": return ContentType.GAME;
-    case "music": return ContentType.ALBUM;
-    case "books": return ContentType.BOOK;
-  }
 }

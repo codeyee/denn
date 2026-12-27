@@ -1,4 +1,3 @@
-import { motion, useReducedMotion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 
 import { getContentTypeIcon } from "@/lib/contentTypes";
@@ -17,16 +16,12 @@ interface CardProps {
   activeImageIndex?: number;
   backgroundImageAlt?: string;
   icon?: LucideIcon;
-  noAspectRatio?: boolean;
   isEmpty?: boolean;
   emptyIcon?: LucideIcon;
-  priorityImage?: boolean;
   isArtworkBlurred?: boolean;
   children?: React.ReactNode;
   hoverContent?: React.ReactNode;
   hoverOverlay?: React.ReactNode;
-  onHoverChange?: (isHovered: boolean) => void;
-  disableHover?: boolean;
 }
 
 interface CardSlotProps {
@@ -62,50 +57,32 @@ function Card({
   backgroundImageAlt,
   icon,
   emptyIcon,
-  noAspectRatio = false,
   isEmpty = false,
-  priorityImage = false,
   isArtworkBlurred = false,
   className = "",
   children,
   hoverContent,
   hoverOverlay,
-  onHoverChange,
-  disableHover = false,
 }: CardProps) {
-  const prefersReducedMotion = useReducedMotion();
   const Icon = icon || getContentTypeIcon(type ?? "");
   const EmptyIcon = emptyIcon || Icon;
   const alt = backgroundImageAlt || `${title} artwork`;
-  const hover = useCardHover({
-    disableHover,
-    hasHoverContent: Boolean(hoverContent),
-    onHoverChange,
-  });
+  const hover = useCardHover({ hasHoverContent: Boolean(hoverContent) });
 
   return (
     <>
-      <motion.div
+      <div
         ref={hover.cardRef}
         key={id}
-        className={`w-full ${className} ${disableHover ? "pointer-events-none" : ""}`}
-        style={noAspectRatio ? undefined : { aspectRatio: "5 / 8" }}
-        exit={{ opacity: 0 }}
-        transition={{
-          duration: prefersReducedMotion ? 0 : 0.2,
-          ease: "easeOut",
-        }}
-        onMouseEnter={disableHover ? undefined : hover.handleCardMouseEnter}
-        onMouseLeave={disableHover ? undefined : hover.handleMouseLeave}
-        onPointerDownCapture={
-          disableHover ? undefined : hover.handleCardPointerDown
-        }
-        onPointerUpCapture={disableHover ? undefined : hover.handleCardPointerUp}
-        onPointerCancelCapture={
-          disableHover ? undefined : hover.handleCardPointerUp
-        }
-        onFocusCapture={disableHover ? undefined : hover.handleFocus}
-        onBlurCapture={disableHover ? undefined : hover.handleBlur}
+        className={`w-full ${className}`}
+        style={{ aspectRatio: "5 / 8" }}
+        onMouseEnter={hover.handleCardMouseEnter}
+        onMouseLeave={hover.handleMouseLeave}
+        onPointerDownCapture={hover.handleCardPointerDown}
+        onPointerUpCapture={hover.handleCardPointerUp}
+        onPointerCancelCapture={hover.handleCardPointerUp}
+        onFocusCapture={hover.handleFocus}
+        onBlurCapture={hover.handleBlur}
       >
         <div className="relative h-full overflow-hidden rounded-2xl">
           <CardMedia
@@ -116,7 +93,6 @@ function Card({
             emptyIcon={EmptyIcon}
             isEmpty={isEmpty}
             isArtworkBlurred={isArtworkBlurred}
-            priority={priorityImage}
           />
           {!isEmpty && <div className="absolute inset-0 z-5 bg-black/20" />}
           <div
@@ -141,7 +117,7 @@ function Card({
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {hoverContent && (
         <CardHoverPopover

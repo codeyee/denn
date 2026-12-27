@@ -6,7 +6,7 @@ import { Button } from "@/components/common/ui/Button";
 import {
   getContentTypeIcon,
   getContentTypeLabel,
-} from "@/lib/icons/contentTypeIcons";
+} from "@/lib/contentTypes";
 import type { RandomPickerItem } from "./types";
 
 interface RandomPickerResultProps {

@@ -37,17 +37,6 @@ interface UseContentDataReturn {
   retry: () => void;
 }
 
-/**
- * Sprint 08 / T6 — Migrated from a hand-rolled `useEffect` fetch to
- * `useContentDetailQuery`. The return shape is preserved so callers
- * (`ContentDetailPage` and friends) do not need to change.
- *
- * Side benefits:
- * - The page now hydrates instantly when the detail was prefetched
- *   on hover (T8).
- * - Re-mounting the page (e.g. dialog → close → reopen) hits the
- *   cache for `staleTime` (5 minutes) instead of refetching.
- */
 export function useContentData({
   contentId,
   country,

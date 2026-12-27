@@ -1,4 +1,4 @@
-import { Star, ExternalLink, Circle, CheckCircle, Trash2 } from "lucide-react";
+import { Star, ExternalLink, Trash2 } from "lucide-react";
 import { ListItem, ListType, MemberRating, UserListDetail } from "@/lib/types";
 import { Author, ItemStatus } from "@/lib/types";
 import { ReorderableListItem } from "../../../common/lists/ReorderableListItem";
@@ -6,9 +6,10 @@ import { ExpandableListItem } from "../../../common/lists/ExpandableListItem";
 import { Button } from "@/components/common/ui/Button";
 import { StatusBadge } from "@/components/common/ui/StatusBadge";
 import { RatingBadge } from "@/components/common/ui/RatingBadge";
-import { CONTENT_TYPE_ICONS } from "@/lib/icons/contentTypeIcons";
+import { CONTENT_TYPE_ICONS } from "@/lib/contentTypes";
 import { formatReleaseDate } from "@/lib/utils/dateUtils";
-import { formatSeasonTitle } from "@/lib/utils/titleUtils";
+import { getListItemTitle } from "@/components/common/cards/ListItemCard/utils";
+import { ToggleListStatusButton } from "@/components/common/tracking/ToggleListStatusButton";
 import { canEditListContent, getRatingBadgeData, isPersonalList } from "../utils";
 import { Film } from "lucide-react";
 import { buildContentUrlById } from "@/lib/utils/navigationUtils";
@@ -48,18 +49,7 @@ export function ListItemRenderer({
   const imageUrl = sourceData?.image_url;
   const isArtworkBlurred = useModerationArtworkBlur(contentItem.moderation);
 
-  const isSeason = contentItem.content_type === "SEASON";
-  const title =
-    isSeason && sourceData && "tv_show_name" in sourceData
-      ? formatSeasonTitle(
-          sourceData.tv_show_name,
-          sourceData.title,
-          "season_number" in sourceData
-            ? sourceData.season_number
-            : undefined,
-        )
-      : sourceData?.title || "Untitled";
-
+  const title = getListItemTitle(item);
   // Get rating badge data
   const ratingData = getRatingBadgeData(item, list, currentUserId);
   const personal = isPersonalList(list);
@@ -70,42 +60,43 @@ export function ListItemRenderer({
     void navigate({ to: buildContentUrlById(contentItem.id) });
   };
 
+  const rowProps = {
+    title,
+    description:
+      sourceData &&
+      "original_title" in sourceData &&
+      sourceData.original_title !== sourceData.title
+        ? sourceData.original_title
+        : undefined,
+    subDescription:
+      (contentItem.content_type === "ALBUM" ||
+        contentItem.content_type === "BOOK") &&
+      sourceData &&
+      "authors" in sourceData &&
+      sourceData.authors
+        ? (sourceData.authors as Author[]).map((author) => author.name).join(", ")
+        : undefined,
+    image: imageUrl,
+    imageAlt: sourceData?.title,
+    imageFullHeight: true,
+    isArtworkBlurred,
+    leadingContent: (
+      <div className="flex items-center gap-3">
+        <div className="text-white/60 text-sm font-mono w-8 text-center">
+          #{item.list_order}
+        </div>
+        <ContentIcon className="w-5 h-5 text-white/60 shrink-0" />
+      </div>
+    ),
+  };
+
   return (
     isReorderMode ? (
       <ReorderableListItem
         key={item.id}
         id={item.id}
         activeId={activeId}
-        isReorderMode={true}
-        title={title}
-        description={
-          sourceData &&
-          "original_title" in sourceData &&
-          sourceData.original_title !== sourceData.title
-            ? sourceData.original_title
-            : undefined
-        }
-        subDescription={
-          (contentItem.content_type === "ALBUM" ||
-            contentItem.content_type === "BOOK") &&
-          sourceData &&
-          "authors" in sourceData &&
-          sourceData.authors
-            ? (sourceData.authors as Author[]).map((author) => author.name).join(", ")
-            : undefined
-        }
-        image={imageUrl}
-        imageAlt={sourceData?.title}
-        imageFullHeight={true}
-        isArtworkBlurred={isArtworkBlurred}
-        leadingContent={
-          <div className="flex items-center gap-3">
-            <div className="text-white/60 text-sm font-mono w-8 text-center">
-              #{item.list_order}
-            </div>
-            <ContentIcon className="w-5 h-5 text-white/60 shrink-0" />
-          </div>
-        }
+        {...rowProps}
       />
     ) : (
       <div
@@ -117,35 +108,7 @@ export function ListItemRenderer({
         }
       >
         <ExpandableListItem
-          title={title}
-          description={
-            sourceData &&
-            "original_title" in sourceData &&
-            sourceData.original_title !== sourceData.title
-              ? sourceData.original_title
-              : undefined
-          }
-          subDescription={
-            (contentItem.content_type === "ALBUM" ||
-              contentItem.content_type === "BOOK") &&
-            sourceData &&
-            "authors" in sourceData &&
-            sourceData.authors
-              ? (sourceData.authors as Author[]).map((author) => author.name).join(", ")
-              : undefined
-          }
-          image={imageUrl}
-          imageAlt={sourceData?.title}
-          imageFullHeight={true}
-          isArtworkBlurred={isArtworkBlurred}
-          leadingContent={
-            <div className="flex items-center gap-3">
-              <div className="text-white/60 text-sm font-mono w-8 text-center">
-                #{item.list_order}
-              </div>
-              <ContentIcon className="w-5 h-5 text-white/60 shrink-0" />
-            </div>
-          }
+          {...rowProps}
           expandedContent={
             <div className="space-y-4">
 
@@ -212,36 +175,15 @@ export function ListItemRenderer({
                   <ExternalLink className="w-4 h-4" />
                 </Button>
                 {canEditContent && !personal ? (
-                  <Button
-                  size="sm"
-                  onClick={() =>
-                    onToggleStatus(
-                      item.id,
-                      item.context_status ?? ItemStatus.PENDING,
-                    )
-                  }
-                  title={
-                    item.context_status === ItemStatus.COMPLETED
-                      ? "Mark pending in this list"
-                      : "Mark completed in this list"
-                  }
-                  className={`flex-1 cursor-pointer font-semibold transition-colors ${item.context_status === ItemStatus.COMPLETED
-                    ? "bg-white/10 hover:bg-white/20 text-white border border-white/20"
-                    : "bg-green-600 hover:bg-green-700 text-white"
-                    }`}
-                >
-                  {item.context_status === ItemStatus.COMPLETED ? (
-                    <>
-                      <Circle className="w-4 h-4 mr-2" />
-                      <span className="text-xs">List: pending</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle className="w-4 h-4 mr-2" />
-                      <span className="text-xs">List: complete</span>
-                    </>
-                  )}
-                </Button>
+                  <ToggleListStatusButton
+                    completed={item.context_status === ItemStatus.COMPLETED}
+                    onClick={() =>
+                      onToggleStatus(
+                        item.id,
+                        item.context_status ?? ItemStatus.PENDING,
+                      )
+                    }
+                  />
                 ) : null}
                 {shouldInviteToRate(item) ? (
                   <Button

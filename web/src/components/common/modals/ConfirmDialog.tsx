@@ -11,7 +11,6 @@ interface ConfirmDialogProps {
   description: string;
   confirmText?: string;
   cancelText?: string;
-  variant?: "danger" | "warning" | "default";
   isLoading?: boolean;
 }
 
@@ -23,7 +22,6 @@ export function ConfirmDialog({
   description,
   confirmText = "Confirm",
   cancelText = "Cancel",
-  variant = "danger",
   isLoading = false,
 }: ConfirmDialogProps) {
   const handleConfirm = async () => {
@@ -39,28 +37,6 @@ export function ConfirmDialog({
     }
   };
 
-  const getVariantStyles = () => {
-    switch (variant) {
-      case "danger":
-        return {
-          iconColor: "text-red-500",
-          confirmButtonVariant: "destructive" as const,
-        };
-      case "warning":
-        return {
-          iconColor: "text-yellow-500",
-          confirmButtonVariant: "default" as const,
-        };
-      default:
-        return {
-          iconColor: "text-blue-500",
-          confirmButtonVariant: "default" as const,
-        };
-    }
-  };
-
-  const variantStyles = getVariantStyles();
-
   return (
     <Modal
       isOpen={isOpen}
@@ -68,7 +44,7 @@ export function ConfirmDialog({
       showCloseButton={!isLoading}
     >
       <div className="flex flex-col items-center text-center">
-        <div className={`mb-4 ${variantStyles.iconColor}`}>
+        <div className="mb-4 text-red-500">
           <AlertTriangle className="w-12 h-12" />
         </div>
 
@@ -89,7 +65,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             type="button"
-            variant={variantStyles.confirmButtonVariant}
+            variant="destructive"
             onClick={handleConfirm}
             disabled={isLoading}
             className="flex-1 cursor-pointer"

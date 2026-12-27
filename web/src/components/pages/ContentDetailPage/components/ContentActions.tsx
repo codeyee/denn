@@ -14,12 +14,11 @@ interface ContentActionsProps {
   onAddToList?: () => void;
   onRateContent?: () => void;
   tracking?: UserContentTracking | null;
-  progressPolicy?: ProgressPolicy;
+  progressPolicy: ProgressPolicy;
   isTrackingLoading?: boolean;
-  onTrackingStatusChange?: (status: TrackingStatus) => void;
-  onFavoriteChange?: (isFavorite: boolean) => void;
-  onDeleteTracking?: () => void;
-  align?: "center" | "start";
+  onTrackingStatusChange: (status: TrackingStatus) => void;
+  onFavoriteChange: (isFavorite: boolean) => void;
+  onDeleteTracking: () => void;
 }
 
 export function ContentActions({
@@ -33,17 +32,10 @@ export function ContentActions({
   onTrackingStatusChange,
   onFavoriteChange,
   onDeleteTracking,
-  align = "start",
 }: ContentActionsProps) {
-  if (!onAddToList && !onRateContent && !progressPolicy) return null;
-
   return (
-    <div className={align === "center" ? "text-center" : undefined}>
-      <div
-        className={`mt-3 flex flex-wrap gap-2 md:mt-4 md:gap-3 ${
-          align === "center" ? "justify-center" : ""
-        }`}
-      >
+    <div>
+      <div className="mt-3 flex flex-wrap gap-2 md:mt-4 md:gap-3">
         {onAddToList && (
           <Button
             onClick={onAddToList}
@@ -65,11 +57,7 @@ export function ContentActions({
             {hasUserRating ? "Edit Rating" : "Rate This"}
           </Button>
         )}
-        {isAuthenticated &&
-        progressPolicy &&
-        onTrackingStatusChange &&
-        onFavoriteChange &&
-        onDeleteTracking ? (
+        {isAuthenticated ? (
           <ContentTrackingControls
             tracking={tracking ?? null}
             policy={progressPolicy}

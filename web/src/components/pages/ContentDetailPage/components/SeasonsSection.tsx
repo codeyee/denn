@@ -29,7 +29,6 @@ export function SeasonsSection({ detailData, contentItem }: SeasonsSectionProps)
     <div className="mt-8">
       <Carousel
         title="Seasons"
-        itemsPerView={undefined}
         targetCardWidth={250}
       >
         {tvShow.seasons.map((season) => {

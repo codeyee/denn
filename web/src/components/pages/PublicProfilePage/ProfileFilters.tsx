@@ -47,19 +47,17 @@ function ListProfileFilters({ search, onChange }: ProfileFiltersProps) {
             <Search aria-hidden="true" className="h-4 w-4" />
           </Button>
         </div>
-        {search.tab === "lists" ? (
-          <FilterSelect
-            value={search.role ?? "all"}
-            label="List role"
-            onChange={(value) =>
-              onChange({ role: value as ProfileSearchParams["role"] })
-            }
-          >
-            <option value="all">All roles</option>
-            <option value="owner">Owner</option>
-            <option value="member">Member</option>
-          </FilterSelect>
-        ) : null}
+        <FilterSelect
+          value={search.role ?? "all"}
+          label="List role"
+          onChange={(value) =>
+            onChange({ role: value as ProfileSearchParams["role"] })
+          }
+        >
+          <option value="all">All roles</option>
+          <option value="owner">Owner</option>
+          <option value="member">Member</option>
+        </FilterSelect>
         <SortSelect search={search} onChange={onChange} />
       </div>
       <div className="mt-3 flex justify-end">
@@ -96,31 +94,15 @@ function SortSelect({
   search,
   onChange,
 }: ProfileFiltersProps) {
-  const options =
-    search.tab === "progress"
-      ? [
-          ["recent", "Recently updated"],
-          ["oldest", "Oldest update"],
-          ["title", "Title A–Z"],
-          ["-score", "Highest rated"],
-        ]
-      : [
-            ["updated", "Recently updated"],
-            ["created", "Recently created"],
-            ["name", "Name A–Z"],
-          ];
-
   return (
     <FilterSelect
-      value={search.sort ?? options[0][0]}
+      value={search.sort ?? "updated"}
       label="Sort order"
       onChange={(value) => onChange({ sort: value })}
     >
-      {options.map(([value, label]) => (
-        <option key={value} value={value}>
-          {label}
-        </option>
-      ))}
+      <option value="updated">Recently updated</option>
+      <option value="created">Recently created</option>
+      <option value="name">Name A–Z</option>
     </FilterSelect>
   );
 }

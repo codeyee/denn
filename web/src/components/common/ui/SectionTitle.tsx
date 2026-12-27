@@ -5,7 +5,6 @@ interface SectionTitleProps {
   title: string;
   icon?: LucideIcon;
   id?: string;
-  level?: 2 | 3;
   className?: string;
   action?: ReactNode;
 }
@@ -14,13 +13,11 @@ export function SectionTitle({
   title,
   icon: Icon,
   id,
-  level = 2,
   className = "",
   action,
 }: SectionTitleProps) {
-  const Heading = level === 3 ? "h3" : "h2";
   const heading = (
-    <Heading
+    <h2
       id={id}
       className={`flex min-w-0 items-center gap-3 text-wrap-balance text-2xl font-bold text-white md:text-3xl ${className}`}
     >
@@ -31,7 +28,7 @@ export function SectionTitle({
         />
       ) : null}
       <span>{title}</span>
-    </Heading>
+    </h2>
   );
 
   if (!action) return heading;

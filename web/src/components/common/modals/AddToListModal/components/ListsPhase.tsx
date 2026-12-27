@@ -70,12 +70,7 @@ export function ListsPhase({
 
               const isLoading = loadingListIds.has(list.id);
 
-              // Determine if checked
               const isChecked = addMode === 'show' ? alreadyInList : (seasonsInListCount > 0 && seasonsInListCount === selectedSeasons.size);
-
-              // For seasons mode, we might want a partial check state, but standard checkbox doesn't support indeterminate easily without ref.
-              // For now, let's just check if ALL selected seasons are in list?
-              // The requirement says "Checked = item is in list".
 
               const shouldDisable = isLoading || creatingNewList || (addMode === 'seasons' && selectedSeasons.size === 0);
 

@@ -5,6 +5,8 @@ import { formatReleaseDate } from "@/lib/utils/dateUtils";
 import { formatAuthors } from "@/lib/utils/authorUtils";
 import { cn } from "@/lib/utils/tailwindUtils";
 import { PlatformsDisplay } from "../platforms/PlatformsDisplay";
+import { DetailRow } from "../components/DetailRow";
+import { ImdbLink } from "../components/ImdbLink";
 
 interface MovieDetailContentProps {
   movie: MovieDetail;
@@ -33,48 +35,21 @@ export function MovieDetailContent({ movie }: MovieDetailContentProps) {
 
           <div className="space-y-2">
             {releaseDate && (
-              <div>
-                <span className="text-white/60 font-bold">Release Date:</span>
-                <span className="text-white ml-2 font-sans">{releaseDate}</span>
-              </div>
+              <DetailRow label="Release Date:">{releaseDate}</DetailRow>
             )}
             {movie.duration_minutes && (
-              <div>
-                <span className="text-white/60 font-bold">Duration:</span>
-                <span className="text-white ml-2 font-sans">{movie.duration_minutes} minutes</span>
-              </div>
+              <DetailRow label="Duration:">{movie.duration_minutes} minutes</DetailRow>
             )}
             {movie.status && movie.status.toLowerCase() !== "released" && (
-              <div>
-                <span className="text-white/60 font-bold">Status:</span>
-                <span className="text-white ml-2 font-sans">{movie.status}</span>
-              </div>
+              <DetailRow label="Status:">{movie.status}</DetailRow>
             )}
             {movie.authors && movie.authors.length > 0 && (
-              <div>
-                <span className="text-white/60 font-bold">Production:</span>
-                <span className="text-white ml-2 font-sans">{formatAuthors(movie.authors)}</span>
-              </div>
+              <DetailRow label="Production:">{formatAuthors(movie.authors)}</DetailRow>
             )}
           </div>
 
           {movie.imdb_id && (
-            <div className="mt-6 flex flex-row gap-2">
-              <a
-                href={`https://www.imdb.com/title/${movie.imdb_id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex flex-row gap-2 hover:opacity-80 transition-opacity cursor-pointer"
-              >
-                <img
-                  src="/images/logos/imdb.svg"
-                  alt="IMDb"
-                  width={28}
-                  height={28}
-                  className="h-7 w-auto"
-                />
-              </a>
-            </div>
+            <ImdbLink imdbId={movie.imdb_id} />
           )}
         </div>
 

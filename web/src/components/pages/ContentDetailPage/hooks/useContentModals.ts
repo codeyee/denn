@@ -4,10 +4,8 @@ interface UseContentModalsReturn {
   isRatingModalOpen: boolean;
   isAddToListModalOpen: boolean;
   openRatingModal: () => void;
-  closeRatingModal: () => void;
   setIsRatingModalOpen: (open: boolean) => void;
   openAddToListModal: () => void;
-  closeAddToListModal: () => void;
   setIsAddToListModalOpen: (open: boolean) => void;
 }
 
@@ -19,26 +17,16 @@ export function useContentModals(): UseContentModalsReturn {
     setIsRatingModalOpen(true);
   }, []);
 
-  const closeRatingModal = useCallback(() => {
-    setIsRatingModalOpen(false);
-  }, []);
-
   const openAddToListModal = useCallback(() => {
     setIsAddToListModalOpen(true);
-  }, []);
-
-  const closeAddToListModal = useCallback(() => {
-    setIsAddToListModalOpen(false);
   }, []);
 
   return {
     isRatingModalOpen,
     isAddToListModalOpen,
     openRatingModal,
-    closeRatingModal,
     setIsRatingModalOpen,
     openAddToListModal,
-    closeAddToListModal,
     setIsAddToListModalOpen
   };
 }

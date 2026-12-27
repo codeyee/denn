@@ -13,9 +13,7 @@ interface ExpandableListItemProps {
   trailingContent?: React.ReactNode;
   expandedContent?: React.ReactNode;
   className?: string;
-  defaultExpanded?: boolean;
-  onExpandChange?: (expanded: boolean) => void;
-  imageFullHeight?: boolean; // New prop
+  imageFullHeight?: boolean;
   isArtworkBlurred?: boolean;
 }
 
@@ -30,17 +28,13 @@ export function ExpandableListItem({
   trailingContent,
   expandedContent,
   className = "",
-  defaultExpanded = false,
-  onExpandChange,
   imageFullHeight = false,
   isArtworkBlurred = false,
 }: ExpandableListItemProps) {
-  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const handleToggle = () => {
-    const newExpandedState = !isExpanded;
-    setIsExpanded(newExpandedState);
-    onExpandChange?.(newExpandedState);
+    setIsExpanded(!isExpanded);
   };
 
   return (

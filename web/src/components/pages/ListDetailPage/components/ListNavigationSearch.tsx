@@ -13,7 +13,6 @@ interface ListNavigationSearchProps {
   query: string;
   results: ListNavigationSearchResult[];
   isLoading: boolean;
-  disabled: boolean;
   canSearchAll: boolean;
   hasSearchedAll: boolean;
   onQueryChange: (value: string) => void;
@@ -26,7 +25,6 @@ export function ListNavigationSearch({
   query,
   results,
   isLoading,
-  disabled,
   canSearchAll,
   hasSearchedAll,
   onQueryChange,
@@ -46,8 +44,7 @@ export function ListNavigationSearch({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Find an item in this list"
-          disabled={disabled}
-          className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-11 pr-12 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30 disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-11 pr-12 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
         />
         {trimmedQuery ? (
           <Button

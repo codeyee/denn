@@ -9,8 +9,9 @@ import {
 } from "@/lib/types";
 import { getBannerMedia } from "@/lib/utils/imageUtils";
 import { formatAuthors } from "@/lib/utils/authorUtils";
+import { getOriginalTitle } from "@/lib/utils/contentFields";
 import { formatSeasonTitle } from "@/lib/utils/titleUtils";
-import { CONTENT_TYPE_ICONS } from "@/lib/icons/contentTypeIcons";
+import { CONTENT_TYPE_ICONS } from "@/lib/contentTypes";
 import { Content } from "@/lib/types";
 import { BannerArtwork } from "@/components/common/media/BannerArtwork";
 import { ModerationRevealButton } from "@/components/common/media/ModerationRevealButton";
@@ -70,13 +71,6 @@ export function ContentBanner({
     moderationSummary,
     allowAdultContent,
   );
-
-  const getOriginalTitle = (item: Content): string => {
-    if ("original_title" in item && item.original_title) {
-      return item.original_title as string;
-    }
-    return "";
-  };
 
   const getAuthors = (item: Content): string => {
     if ("authors" in item && item.authors) {

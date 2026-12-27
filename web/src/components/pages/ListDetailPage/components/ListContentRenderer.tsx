@@ -80,7 +80,7 @@ export function ListContentRenderer({
 
   if (isViewerLoading) {
     return (
-      <VerticalList spacing="md">
+      <VerticalList>
         {Array.from({ length: 10 }).map((_, index) => (
           <ListItemSkeleton key={`items-skeleton-${index}`} index={index} />
         ))}

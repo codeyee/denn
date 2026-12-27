@@ -1,7 +1,6 @@
 import { Content } from "@/lib/types";
 import { Author } from "@/lib/types";
 import { getCardImageUrl } from "@/lib/utils/imageUtils";
-import { formatReleaseDate } from "@/lib/utils/dateUtils";
 import { formatAuthors } from "@/lib/utils/authorUtils";
 
 export function getPosterImageUrl(item: Content): string | undefined {
@@ -59,20 +58,6 @@ export function getFooterInfo(item: Content): string {
 export function getAuthorsText(item: Content): string {
   if ("authors" in item && item.authors && item.authors.length > 0) {
     return formatAuthors(item.authors as Author[] | string[], 2);
-  }
-  return "";
-}
-
-export function getReleaseDate(item: Content): string {
-  if (item.release_date) {
-    return formatReleaseDate(item.release_date);
-  }
-  return "";
-}
-
-export function getOriginalTitle(item: Content): string {
-  if ("original_title" in item && item.original_title) {
-    return item.original_title;
   }
   return "";
 }

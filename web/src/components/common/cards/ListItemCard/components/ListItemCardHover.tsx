@@ -1,6 +1,6 @@
 import { Button } from "@/components/common/ui/Button";
 import { StatusBadge } from "@/components/common/ui/StatusBadge";
-import { Circle, CheckCircle, Trash2, Star } from "lucide-react";
+import { Trash2, Star } from "lucide-react";
 import { ListItem, ListType, UserListDetail } from "@/lib/types";
 import { ItemStatus } from "@/lib/types";
 import { formatReleaseDate } from "@/lib/utils/dateUtils";
@@ -8,6 +8,7 @@ import { formatUserDisplayName } from "@/lib/utils/userUtils";
 import { isPersonalList } from "@/components/pages/ListDetailPage/utils";
 import { Card } from "../../Card";
 import { ListItemTrackingSection } from "@/components/common/tracking/ListItemTrackingSection";
+import { ToggleListStatusButton } from "@/components/common/tracking/ToggleListStatusButton";
 
 interface ListItemCardHoverProps {
   item: ListItem;
@@ -116,38 +117,16 @@ export function ListItemCardHover({
 
         <div className="flex gap-2 pt-2 border-t border-white/10">
           {canEditContent && !personal ? (
-            <Button
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleStatus(
-                item.id,
-                item.context_status ?? ItemStatus.PENDING,
-              );
-            }}
-            title={
-              item.context_status === ItemStatus.COMPLETED
-                ? "Mark pending in this list"
-                : "Mark completed in this list"
-            }
-            className={`flex-1 cursor-pointer font-semibold transition-colors ${
-              item.context_status === ItemStatus.COMPLETED
-                ? "bg-white/10 hover:bg-white/20 text-white border border-white/20"
-                : "bg-green-600 hover:bg-green-700 text-white"
-            }`}
-          >
-            {item.context_status === ItemStatus.COMPLETED ? (
-              <>
-                <Circle className="w-4 h-4 mr-2" />
-                <span className="text-xs">List: pending</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle className="w-4 h-4 mr-2" />
-                <span className="text-xs">List: complete</span>
-              </>
-            )}
-          </Button>
+            <ToggleListStatusButton
+              completed={item.context_status === ItemStatus.COMPLETED}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleStatus(
+                  item.id,
+                  item.context_status ?? ItemStatus.PENDING,
+                );
+              }}
+            />
           ) : null}
           {canEditContent && !systemManaged && <Button
             size="sm"

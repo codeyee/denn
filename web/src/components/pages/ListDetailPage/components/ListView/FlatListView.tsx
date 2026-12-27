@@ -1,16 +1,10 @@
-import { ListItem, UserListDetail } from "@/lib/types";
+import { ListItem } from "@/lib/types";
+import type { ListViewActionProps } from "../listViewActions";
 import { VerticalList } from "../../../../common/lists/VerticalList";
 import { ListItemRenderer } from "../ListItemRenderer";
 
-interface FlatListViewProps {
+interface FlatListViewProps extends ListViewActionProps {
   items: ListItem[];
-  highlightedItemId: number | null;
-  list: UserListDetail;
-  currentUserId?: number;
-  onToggleStatus: (itemId: number, currentStatus: string) => void;
-  onDelete: (itemId: number) => void;
-  onRate: (item: ListItem) => void;
-  shouldInviteToRate: (item: ListItem) => boolean;
 }
 
 export function FlatListView({
@@ -24,7 +18,7 @@ export function FlatListView({
   shouldInviteToRate,
 }: FlatListViewProps) {
   return (
-    <VerticalList spacing="md">
+    <VerticalList>
       {items.map((item) => (
         <ListItemRenderer
           key={item.id}

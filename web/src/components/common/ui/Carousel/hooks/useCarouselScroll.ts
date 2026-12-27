@@ -19,7 +19,6 @@ import {
 interface UseCarouselScrollOptions {
   containerRef: RefObject<HTMLDivElement | null>;
   totalItems: number;
-  itemsPerView?: number;
   targetCardWidth?: number;
   gap?: number;
 }
@@ -28,17 +27,11 @@ export function calculateVisibleCarouselItems({
   availableWidth,
   targetCardWidth,
   gap,
-  itemsPerView,
 }: {
   availableWidth: number;
   targetCardWidth: number;
   gap: number;
-  itemsPerView?: number;
 }) {
-  if (itemsPerView !== undefined) {
-    return availableWidth < 768 ? Math.min(2, itemsPerView) : itemsPerView;
-  }
-
   const calculatedItems = Math.floor(
     (availableWidth + gap) / (targetCardWidth + gap),
   );
@@ -48,11 +41,10 @@ export function calculateVisibleCarouselItems({
 export function useCarouselScroll({
   containerRef,
   totalItems,
-  itemsPerView,
   targetCardWidth = 250,
   gap = 16,
 }: UseCarouselScrollOptions) {
-  const [visibleItems, setVisibleItems] = useState(itemsPerView || 4);
+  const [visibleItems, setVisibleItems] = useState(4);
   const [scrollState, setScrollState] = useState<CarouselScrollState>({
     hasOverflow: false,
     isAtStart: true,
@@ -98,7 +90,6 @@ export function useCarouselScroll({
           availableWidth,
           targetCardWidth,
           gap,
-          itemsPerView,
         }),
       );
       scheduleScrollStateUpdate();
@@ -129,7 +120,6 @@ export function useCarouselScroll({
   }, [
     containerRef,
     gap,
-    itemsPerView,
     targetCardWidth,
     totalItems,
     updateScrollState,

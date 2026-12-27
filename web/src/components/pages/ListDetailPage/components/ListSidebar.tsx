@@ -18,7 +18,6 @@ import { formatUserDisplayNameWithUsername } from "@/lib/utils/userUtils";
 
 interface ListSidebarProps {
   list: UserListDetail;
-  itemCount: number;
   totalItemCount: number;
   completedCount: number;
   pendingCount: number;
@@ -39,7 +38,6 @@ interface ListSidebarProps {
 
 export function ListSidebar({
   list,
-  itemCount,
   totalItemCount,
   completedCount,
   pendingCount,
@@ -74,7 +72,7 @@ export function ListSidebar({
                   onClick={onEnterReorderMode}
                   className="w-full flex items-center justify-center gap-2 cursor-pointer bg-blue-600 text-white hover:bg-blue-700 font-semibold"
                   size="lg"
-                  disabled={itemCount === 0 || reorderPreparing || reorderBlocked}
+                  disabled={totalItemCount === 0 || reorderPreparing || reorderBlocked}
                   title={reorderDisabledReason}
                 >
                   <GripVertical className="w-5 h-5" />
@@ -176,7 +174,7 @@ export function ListSidebar({
             </div>
             <span className="text-white font-bold text-lg">{pendingCount}</span>
           </div>
-          {itemCount > 0 && (
+          {totalItemCount > 0 && (
             <div className="pt-3 border-t border-white/10">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-white/60">Completion Rate</span>

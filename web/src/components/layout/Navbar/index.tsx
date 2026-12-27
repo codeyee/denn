@@ -90,7 +90,7 @@ export function Navbar({ searchQuery, onSearchChange }: NavbarProps) {
 
             {isAuthenticated && user ? (
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+                <DropdownMenuTrigger>
                   <Button
                     variant="ghost"
                     aria-label={`Open @${user.username} menu`}

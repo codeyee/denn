@@ -2,22 +2,19 @@ import { useMemo } from "react";
 
 import { buildMosaicRows, type MosaicImage } from "./utils";
 
+const AUTH_MOSAIC_ROWS = 5;
+const AUTH_MOSAIC_ITEMS_PER_ROW = 16;
+
 type MosaicGalleryProps = {
-  imageBorderRadius?: string;
   images: MosaicImage[];
-  itemsPerRow?: number;
-  rows?: number;
 };
 
 export function MosaicGallery({
-  imageBorderRadius = "12px",
   images,
-  itemsPerRow = 16,
-  rows = 5,
 }: MosaicGalleryProps) {
   const mosaicRows = useMemo(
-    () => buildMosaicRows(images, rows, itemsPerRow),
-    [images, itemsPerRow, rows],
+    () => buildMosaicRows(images, AUTH_MOSAIC_ROWS, AUTH_MOSAIC_ITEMS_PER_ROW),
+    [images],
   );
 
   return (
@@ -26,7 +23,7 @@ export function MosaicGallery({
       className="relative size-full overflow-hidden"
       style={
         {
-          "--auth-mosaic-radius": imageBorderRadius,
+          "--auth-mosaic-radius": "12px",
         } as React.CSSProperties
       }
     >

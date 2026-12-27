@@ -30,7 +30,7 @@ export function ProfileOverview({
         }
       >
         {overview.recent_reviews.length > 0 ? (
-          <VerticalList spacing="md">
+          <VerticalList>
             {overview.recent_reviews.map((rating) => (
               <ReviewRow key={rating.id} rating={rating} />
             ))}

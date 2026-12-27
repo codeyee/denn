@@ -12,9 +12,10 @@ import {
   profileListCardItem,
 } from "./utils";
 import { ProfileCardIndicators } from "./ProfileIndicators";
-
-const PROFILE_CONTENT_GRID_CLASS =
-  "grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6";
+import {
+  PROFILE_CONTENT_GRID_CLASS,
+  ProfileCardMetadata,
+} from "./ProfileCardMetadata";
 
 export function CompletedGrid({
   items,
@@ -38,7 +39,7 @@ export function CompletedGrid({
           }
           metadataSlot={
             <ProfileCardMetadata
-              attribution={getContentAttribution(item.content)}
+              attribution={getProfileContentAttribution(item.content)}
               date={`Completed ${formatProfileDate(item.completed_at)}`}
             />
           }
@@ -66,27 +67,6 @@ export function FavoriteGrid({ items }: { items: PublicFavorite[] }) {
       ))}
     </div>
   );
-}
-
-function ProfileCardMetadata({
-  attribution,
-  date,
-}: {
-  attribution: string;
-  date: string;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      {attribution ? <div className="line-clamp-2">{attribution}</div> : null}
-      <div>{date}</div>
-    </div>
-  );
-}
-
-function getContentAttribution(
-  content: PublicCompletedItem["content"],
-): string {
-  return getProfileContentAttribution(content);
 }
 
 export function PublicListGrid({ lists }: { lists: PublicListSummary[] }) {

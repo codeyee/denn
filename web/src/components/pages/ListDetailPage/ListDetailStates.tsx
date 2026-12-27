@@ -19,7 +19,7 @@ export function ListLoadingState() {
           <div className="flex flex-col gap-6 md:flex-row lg:gap-8">
             <div className="order-2 min-w-0 flex-1 pb-8 md:order-1">
               <ItemsHeaderPlaceholder />
-              <VerticalList spacing="md">
+              <VerticalList>
                 {Array.from({ length: 10 }, (_, index) => (
                   <ListItemSkeleton key={`skeleton-${index}`} index={index} />
                 ))}

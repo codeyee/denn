@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils/tailwindUtils";
 import { GamePlatformsDisplay } from "../platforms/GamePlatformsDisplay";
 import { getGameDurationRows } from "@/lib/utils/gameDuration";
 import { BookOpen, Clock3, Trophy, type LucideIcon } from "lucide-react";
+import { DetailRow } from "../components/DetailRow";
 
 const DURATION_ICONS: Record<string, LucideIcon> = {
   Rushed: Clock3,
@@ -78,42 +79,19 @@ export function GameDetailContent({ game }: GameDetailContentProps) {
 
           <div className="space-y-2">
             {releaseDate && (
-              <div>
-                <span className="text-white/60 font-bold">Release Date:</span>
-                <span className="text-white ml-2 font-sans">{releaseDate}</span>
-              </div>
+              <DetailRow label="Release Date:">{releaseDate}</DetailRow>
             )}
             {game.authors && game.authors.length > 0 && (
-              <div>
-                <span className="text-white/60 font-bold">Developers:</span>
-                <span className="text-white ml-2 font-sans">
-                  {formatAuthors(game.authors)}
-                </span>
-              </div>
+              <DetailRow label="Developers:">{formatAuthors(game.authors)}</DetailRow>
             )}
             {game.genres && game.genres.length > 0 && (
-              <div>
-                <span className="text-white/60 font-bold">Genres:</span>
-                <span className="text-white ml-2 font-sans">
-                  {game.genres.join(", ")}
-                </span>
-              </div>
+              <DetailRow label="Genres:">{game.genres.join(", ")}</DetailRow>
             )}
             {game.themes && game.themes.length > 0 && (
-              <div>
-                <span className="text-white/60 font-bold">Themes:</span>
-                <span className="text-white ml-2 font-sans">
-                  {game.themes.join(", ")}
-                </span>
-              </div>
+              <DetailRow label="Themes:">{game.themes.join(", ")}</DetailRow>
             )}
             {game.game_modes && game.game_modes.length > 0 && (
-              <div>
-                <span className="text-white/60 font-bold">Game Modes:</span>
-                <span className="text-white ml-2 font-sans">
-                  {game.game_modes.join(", ")}
-                </span>
-              </div>
+              <DetailRow label="Game Modes:">{game.game_modes.join(", ")}</DetailRow>
             )}
           </div>
         </div>

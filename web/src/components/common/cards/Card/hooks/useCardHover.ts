@@ -13,9 +13,7 @@ import {
 import { useCardHoverCapability } from "./useCardHoverCapability";
 
 interface UseCardHoverProps {
-  disableHover?: boolean;
   hasHoverContent?: boolean;
-  onHoverChange?: (isHovered: boolean) => void;
 }
 
 const POPOVER_OPEN_DELAY_MS = 120;
@@ -28,9 +26,7 @@ const INITIAL_POSITION: CardHoverPosition = {
 };
 
 export function useCardHover({
-  disableHover = false,
   hasHoverContent = false,
-  onHoverChange,
 }: UseCardHoverProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -73,12 +69,30 @@ export function useCardHover({
     setIsHovered(false);
   }, [cancelPendingClose, cancelPendingOpen]);
 
-  const closeUntilPointerLeaves = useCallback(() => {
-    suppressOpenRef.current = true;
-    closeImmediately();
-    releaseSuppressionRef.current?.();
+  const closeAndSuppressUntil = useCallback(
+    (shouldRelease: (event: PointerEvent) => boolean) => {
+      suppressOpenRef.current = true;
+      closeImmediately();
+      releaseSuppressionRef.current?.();
 
-    const releaseOnPointerMove = (event: PointerEvent) => {
+      const releaseOnPointerMove = (event: PointerEvent) => {
+        if (!shouldRelease(event)) return;
+        suppressOpenRef.current = false;
+        document.removeEventListener("pointermove", releaseOnPointerMove);
+        releaseSuppressionRef.current = null;
+      };
+
+      document.addEventListener("pointermove", releaseOnPointerMove);
+      releaseSuppressionRef.current = () => {
+        document.removeEventListener("pointermove", releaseOnPointerMove);
+        releaseSuppressionRef.current = null;
+      };
+    },
+    [closeImmediately],
+  );
+
+  const closeUntilPointerLeaves = useCallback(() => {
+    closeAndSuppressUntil((event) => {
       const anchor = cardRef.current?.getBoundingClientRect();
       const isInsideAnchor =
         anchor &&
@@ -86,43 +100,19 @@ export function useCardHover({
         event.clientX <= anchor.right &&
         event.clientY >= anchor.top &&
         event.clientY <= anchor.bottom;
-      if (isInsideAnchor) return;
-
-      suppressOpenRef.current = false;
-      document.removeEventListener("pointermove", releaseOnPointerMove);
-      releaseSuppressionRef.current = null;
-    };
-
-    document.addEventListener("pointermove", releaseOnPointerMove);
-    releaseSuppressionRef.current = () => {
-      document.removeEventListener("pointermove", releaseOnPointerMove);
-      releaseSuppressionRef.current = null;
-    };
-  }, [closeImmediately]);
+      return !isInsideAnchor;
+    });
+  }, [closeAndSuppressUntil]);
 
   const closeUntilPointerMoves = useCallback(() => {
-    suppressOpenRef.current = true;
-    closeImmediately();
-    releaseSuppressionRef.current?.();
-
-    const releaseOnPointerMove = () => {
-      suppressOpenRef.current = false;
-      document.removeEventListener("pointermove", releaseOnPointerMove);
-      releaseSuppressionRef.current = null;
-    };
-
-    document.addEventListener("pointermove", releaseOnPointerMove);
-    releaseSuppressionRef.current = () => {
-      document.removeEventListener("pointermove", releaseOnPointerMove);
-      releaseSuppressionRef.current = null;
-    };
-  }, [closeImmediately]);
+    closeAndSuppressUntil(() => true);
+  }, [closeAndSuppressUntil]);
 
   const openImmediately = useCallback(() => {
     cancelPendingOpen();
     cancelPendingClose();
     if (suppressOpenRef.current) return;
-    if (isHoverCapable && !disableHover && hasHoverContent) {
+    if (isHoverCapable && hasHoverContent) {
       const anchor = cardRef.current?.getBoundingClientRect();
       if (
         !anchor ||
@@ -140,23 +130,12 @@ export function useCardHover({
       );
       setIsHovered(true);
     }
-  }, [
-    cancelPendingClose,
-    cancelPendingOpen,
-    disableHover,
-    hasHoverContent,
-    isHoverCapable,
-  ]);
+  }, [cancelPendingClose, cancelPendingOpen, hasHoverContent, isHoverCapable]);
 
   const scheduleOpen = useCallback(() => {
     cancelPendingOpen();
     cancelPendingClose();
-    if (
-      suppressOpenRef.current ||
-      !isHoverCapable ||
-      disableHover ||
-      !hasHoverContent
-    ) {
+    if (suppressOpenRef.current || !isHoverCapable || !hasHoverContent) {
       return;
     }
     openTimerRef.current = window.setTimeout(() => {
@@ -166,7 +145,6 @@ export function useCardHover({
   }, [
     cancelPendingClose,
     cancelPendingOpen,
-    disableHover,
     hasHoverContent,
     isHoverCapable,
     openImmediately,
@@ -181,12 +159,7 @@ export function useCardHover({
     }, POPOVER_CLOSE_DELAY_MS);
   }, [cancelPendingClose, cancelPendingOpen]);
 
-  useEffect(() => {
-    onHoverChange?.(isHovered);
-  }, [isHovered, onHoverChange]);
-
-  const shouldShowHoverContent =
-    isHoverCapable && hasHoverContent && !disableHover;
+  const shouldShowHoverContent = isHoverCapable && hasHoverContent;
 
   useEffect(() => {
     if (!isHovered || !shouldShowHoverContent) return;

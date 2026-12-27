@@ -2,12 +2,12 @@
 import {
   useCallback,
   useMemo,
-  useState,
-  type MouseEvent,
   type ReactNode,
 } from "react";
 import { Link } from "@tanstack/react-router";
 import { Card } from "../Card";
+import { OpeningDetailsOverlay } from "../OpeningDetailsOverlay";
+import { useDetailNavigation } from "../useDetailNavigation";
 import { ContentType, type Content, type ModerationSummary } from "@/lib/types";
 import {
   formatSeasonLocalTitle,
@@ -26,10 +26,9 @@ import {
   getPosterImageUrl,
   getFooterInfo,
   getAuthorsText,
-  getReleaseDate,
-  getOriginalTitle,
   getDescription,
 } from "./utils";
+import { getOriginalTitle, getReleaseDate } from "@/lib/utils/contentFields";
 
 interface ContentCardProps {
   item: Content;
@@ -56,7 +55,6 @@ export function ContentCard({
   moderationSummary,
   disableDetailNavigation = false,
 }: ContentCardProps) {
-  const [isNavigating, setIsNavigating] = useState(false);
   const modal = useContentCardModal(item);
   const requireAuth = useAuthRequiredAction();
 
@@ -69,25 +67,7 @@ export function ContentCard({
     }
   }, [disableDetailNavigation, item.denn_id, prefetchContentDetail]);
   const hoverPrefetchHandlers = useHoverPrefetch(handlePrefetch);
-  const handleNavigation = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>) => {
-      if (
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return;
-      }
-      if (isNavigating) {
-        event.preventDefault();
-        return;
-      }
-      setIsNavigating(true);
-    },
-    [isNavigating],
-  );
+  const { isNavigating, handleNavigation } = useDetailNavigation();
 
   const isSeason = item.type === "SEASON";
   const title =
@@ -227,14 +207,7 @@ export function ContentCard({
         {footerSlot ? (
           <div className="mt-2 min-h-6 text-sm text-white/70">{footerSlot}</div>
         ) : null}
-        {isNavigating && (
-          <div
-            className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-xl bg-black/55 text-sm font-medium text-white"
-            role="status"
-          >
-            Opening details…
-          </div>
-        )}
+        {isNavigating && <OpeningDetailsOverlay />}
       </div>
 
       {showAddToList ? (

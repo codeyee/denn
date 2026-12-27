@@ -3,24 +3,13 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { createListSchema } from "@/components/common/modals/listSchema";
 import { Modal } from "@/components/common/modals/Modal";
 import { Button } from "@/components/common/ui/Button";
 import { Input } from "@/components/common/ui/Input";
 import { ListType, ListVisibility } from "@/lib/types";
 
-// Define validation schema
-const editListSchema = z.object({
-  name: z
-    .string()
-    .min(1, "List name is required")
-    .min(3, "List name must be at least 3 characters")
-    .max(100, "List name must be less than 100 characters")
-    .trim(),
-  description: z
-    .string()
-    .max(500, "Description must be less than 500 characters")
-    .optional(),
-  listType: z.nativeEnum(ListType),
+const editListSchema = createListSchema.extend({
   visibility: z.nativeEnum(ListVisibility),
 });
 

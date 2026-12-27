@@ -3,15 +3,14 @@ import { Button } from "@/components/common/ui/Button";
 import {
   getContentTypeIcon,
   getContentTypeLabel,
-} from "@/lib/icons/contentTypeIcons";
+} from "@/lib/contentTypes";
 import {
   getAuthors,
-  getReleaseDate,
-  getOriginalTitle,
   getExtraInfo,
   getFooterInfo,
   isOriginalTitleSame,
 } from "../utils";
+import { getOriginalTitle, getReleaseDate } from "@/lib/utils/contentFields";
 
 interface BannerContentProps {
   item: Content;
