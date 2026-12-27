@@ -17,21 +17,18 @@ class EmailLoginSerializer(serializers.Serializer):
         password = attrs.get('password')
 
         if email and password:
-            # Get user by email
-            try:
-                user = User.objects.get(email=email)
-                username = user.username
-            except User.DoesNotExist:
-                raise serializers.ValidationError(
-                    _('Unable to log in with provided credentials.'),
-                    code='authorization'
+            # Try each account that matches the email.
+            user = None
+            for username in User.objects.filter(email=email).order_by(
+                'pk',
+            ).values_list('username', flat=True):
+                user = authenticate(
+                    request=self.context.get('request'),
+                    username=username,
+                    password=password
                 )
-
-            user = authenticate(
-                request=self.context.get('request'),
-                username=username,
-                password=password
-            )
+                if user:
+                    break
 
             if not user:
                 raise serializers.ValidationError(
