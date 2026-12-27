@@ -2,7 +2,7 @@
 // @version         1.0
 // @description     REST API proxy that aggregates metadata from TMDB, IGDB, Spotify, and OpenLibrary.
 // @description     Authentication: send API key via X-Api-Key header or Authorization: Bearer <token>.
-// @description     Rate limit: 60 requests/minute on protected endpoints.
+// @description     Rate limit: 300 requests/minute by default on protected endpoints.
 
 // @host            localhost:8080
 // @BasePath        /v1/proxy

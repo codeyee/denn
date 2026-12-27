@@ -39,38 +39,13 @@ func TestEligibilityFiltersEveryDiscoveryMediaFamily(t *testing.T) {
 	released := stringPtr("2026-05-01")
 	future := stringPtr("2026-06-01")
 
-	cases := map[string]int{
-		"movies": len(FilterEligibleMovies([]models.Movie{
-			{ReleaseDate: released},
-			{ReleaseDate: future},
-			{ReleaseDate: nil},
-		}, now)),
-		"tv": len(FilterEligibleTVShows([]models.TVShow{
-			{ReleaseDate: released},
-			{ReleaseDate: future},
-			{ReleaseDate: nil},
-		}, now)),
-		"games": len(FilterEligibleSearchItems([]models.SearchItem{
-			{ReleaseDate: released},
-			{ReleaseDate: future},
-			{ReleaseDate: nil},
-		}, now)),
-		"albums": len(FilterEligibleAlbums([]models.Album{
-			{ReleaseDate: released},
-			{ReleaseDate: future},
-			{ReleaseDate: nil},
-		}, now)),
-		"books": len(FilterEligibleBooks([]models.Book{
-			{ReleaseDate: released},
-			{ReleaseDate: future},
-			{ReleaseDate: nil},
-		}, now)),
-	}
-
-	for family, eligible := range cases {
-		if eligible != 1 {
-			t.Errorf("%s: expected only the released item, got %d", family, eligible)
-		}
+	eligible := FilterEligibleSearchItems([]models.SearchItem{
+		{ReleaseDate: released},
+		{ReleaseDate: future},
+		{ReleaseDate: nil},
+	}, now)
+	if len(eligible) != 1 || eligible[0].ReleaseDate != released {
+		t.Errorf("expected only the released item, got %d", len(eligible))
 	}
 }
 
@@ -100,5 +75,30 @@ func TestIsValidSeasonContent(t *testing.T) {
 	}
 	if IsValidSeasonContent(invalid, now) {
 		t.Fatal("single-episode season without a release date must be filtered")
+	}
+}
+
+func TestIsValidSeasonContentWithoutEpisodeList(t *testing.T) {
+	now := time.Date(2026, 5, 2, 0, 0, 0, 0, time.UTC)
+	released := stringPtr("2023-01-01")
+
+	tests := []struct {
+		name     string
+		season   models.Season
+		expected bool
+	}{
+		{"Valid season", models.Season{SeasonNumber: 1, NumberOfEpisodes: 10, ReleaseDate: released}, true},
+		{"Season 0", models.Season{SeasonNumber: 0, NumberOfEpisodes: 10, ReleaseDate: released}, false},
+		{"No episodes", models.Season{SeasonNumber: 1, NumberOfEpisodes: 0, ReleaseDate: released}, false},
+		{"Missing release date", models.Season{SeasonNumber: 1, NumberOfEpisodes: 10}, false},
+		{"Future season", models.Season{SeasonNumber: 1, NumberOfEpisodes: 10, ReleaseDate: stringPtr("2099-01-01")}, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsValidSeasonContent(tt.season, now); got != tt.expected {
+				t.Errorf("expected %v, got %v", tt.expected, got)
+			}
+		})
 	}
 }

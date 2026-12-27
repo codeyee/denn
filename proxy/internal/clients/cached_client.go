@@ -24,16 +24,6 @@ const defaultCacheTTL = time.Hour
 // signal in the logs.
 const cacheLogSampleEvery = 100
 
-// CacheRecorder is an optional sink for cache events. It is intentionally
-// minimal so a future metrics package (Prometheus, OTEL, etc.) can plug in
-// without touching the client. Implementations must be safe for
-// concurrent use.
-type CacheRecorder interface {
-	OnHit(api, cacheType string)
-	OnMiss(api, cacheType string)
-	OnError(api, cacheType, op string, err error)
-}
-
 type CacheConfig struct {
 	KeyTemplates map[string]string
 	TTLs         map[string]time.Duration
@@ -41,9 +31,8 @@ type CacheConfig struct {
 
 type CachedClient struct {
 	*BaseClient
-	cache    Cache
-	config   CacheConfig
-	recorder CacheRecorder
+	cache  Cache
+	config CacheConfig
 
 	getFailures uint64
 	setFailures uint64
@@ -55,11 +44,6 @@ func NewCachedClient(base *BaseClient, cache Cache, config CacheConfig) *CachedC
 		cache:      cache,
 		config:     config,
 	}
-}
-
-// SetRecorder attaches a metrics sink. nil disables recording (default).
-func (c *CachedClient) SetRecorder(r CacheRecorder) {
-	c.recorder = r
 }
 
 type cachedEntry struct {
@@ -116,7 +100,7 @@ func (c *CachedClient) CachedRequest(
 	cached, err := c.cache.Get(ctx, cacheKey)
 
 	if err != nil {
-		// Sampled log + recorder. We deliberately swallow the error so a
+		// Sampled log. We deliberately swallow the error so a
 		// Redis hiccup doesn't fail the user request, but we make sure
 		// the failure is observable.
 		c.recordGetFailure(cacheType, err)
@@ -126,13 +110,8 @@ func (c *CachedClient) CachedRequest(
 		var entry cachedEntry
 
 		if json.Unmarshal(cached, &entry) == nil {
-			if c.recorder != nil {
-				c.recorder.OnHit(c.apiName, cacheType)
-			}
 			return &Response{Data: entry.Data, StatusCode: entry.StatusCode}, nil
 		}
-	} else if err == nil && c.recorder != nil {
-		c.recorder.OnMiss(c.apiName, cacheType)
 	}
 
 	resp, err := c.Request(ctx, method, endpoint, params, body)
@@ -164,9 +143,6 @@ func (c *CachedClient) recordGetFailure(cacheType string, err error) {
 			"error", err.Error(),
 		)
 	}
-	if c.recorder != nil {
-		c.recorder.OnError(c.apiName, cacheType, "get", err)
-	}
 }
 
 func (c *CachedClient) recordSetFailure(cacheType string, err error) {
@@ -178,9 +154,6 @@ func (c *CachedClient) recordSetFailure(cacheType string, err error) {
 			"failures", n,
 			"error", err.Error(),
 		)
-	}
-	if c.recorder != nil {
-		c.recorder.OnError(c.apiName, cacheType, "set", err)
 	}
 }
 
@@ -201,13 +174,4 @@ func (c *CachedClient) CachedPost(
 	cacheArgs map[string]string,
 ) (*Response, error) {
 	return c.CachedRequest(ctx, http.MethodPost, endpoint, cacheType, params, body, cacheArgs)
-}
-
-func (c *CachedClient) InvalidateCache(ctx context.Context, pattern string) (int64, error) {
-	return c.cache.DeletePattern(ctx, pattern)
-}
-
-func (c *CachedClient) ClearAllCache(ctx context.Context) (int64, error) {
-	pattern := fmt.Sprintf("api:%s:*", c.apiName)
-	return c.cache.DeletePattern(ctx, pattern)
 }

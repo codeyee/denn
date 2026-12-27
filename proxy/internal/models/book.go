@@ -39,9 +39,7 @@ func (b *Book) ToResponse() BookResponse {
 		Subjects:    b.Subjects,
 	}
 
-	if b.Images != nil {
-		resp.Images = b.Images.ToList(DefaultImagesSize)
-	}
+	resp.Images = b.Images.ToList(DefaultImagesSize)
 
 	return resp
 }

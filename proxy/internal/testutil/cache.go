@@ -69,18 +69,6 @@ func (c *MemoryCache) TTL(_ context.Context, key string) (time.Duration, error) 
 	return 0, nil
 }
 
-func (c *MemoryCache) DeletePattern(_ context.Context, _ string) (int64, error) {
-	if c.Err != nil {
-		return 0, c.Err
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	n := int64(len(c.data))
-	c.data = make(map[string][]byte)
-	c.expires = make(map[string]time.Time)
-	return n, nil
-}
-
 func (c *MemoryCache) Incr(_ context.Context, key string) (int64, error) {
 	if c.Err != nil {
 		return 0, c.Err

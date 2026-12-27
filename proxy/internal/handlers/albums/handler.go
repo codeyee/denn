@@ -53,14 +53,7 @@ func (h *Handler) Search(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, common.PaginatedResponse{
-		Metadata: common.PaginationMetadata{
-			Page:         result.Page,
-			TotalPages:   result.TotalPages,
-			TotalResults: result.TotalResults,
-		},
-		Results: result.Results,
-	})
+	common.RespondPaginated(c, result.Page, result.TotalPages, result.TotalResults, result.Results)
 }
 
 // Detail godoc
@@ -164,12 +157,5 @@ func (h *Handler) Trending(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, common.PaginatedResponse{
-		Metadata: common.PaginationMetadata{
-			Page:         result.Page,
-			TotalPages:   result.TotalPages,
-			TotalResults: result.TotalResults,
-		},
-		Results: result.Results,
-	})
+	common.RespondPaginated(c, result.Page, result.TotalPages, result.TotalResults, result.Results)
 }

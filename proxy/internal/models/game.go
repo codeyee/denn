@@ -78,9 +78,7 @@ func (g *Game) ToResponse() GameResponse {
 		AgeRatings:  g.AgeRatings,
 	}
 
-	if g.Images != nil {
-		resp.Images = g.Images.ToList(DefaultImagesSize)
-	}
+	resp.Images = g.Images.ToList(DefaultImagesSize)
 
 	return resp
 }
