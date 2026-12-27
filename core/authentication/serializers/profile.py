@@ -32,6 +32,14 @@ class ProfileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "username", "bio", "avatar_url"]
 
+    def validate_email(self, value):
+        changed = value.lower() != self.instance.email.lower()
+        if value and changed and User.objects.filter(
+            email__iexact=value,
+        ).exists():
+            raise serializers.ValidationError("Email is already in use.")
+        return value
+
     def update(self, instance, validated_data):
         preferences = validated_data.pop("preferences", None)
         user = super().update(instance, validated_data)
