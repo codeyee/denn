@@ -15,6 +15,7 @@ import (
 const (
 	igdbImageBaseURL       = "https://images.igdb.com/igdb/image/upload"
 	maxGameDurationSeconds = 3000 * 60 * 60
+	maxGalleryItems        = 4
 
 	GameTypeOriginal            = "original"
 	GameTypeStandaloneExpansion = "standalone_expansion"
@@ -88,89 +89,41 @@ func buildDescription(summary, storyline string) *string {
 	return &storyline
 }
 
-func getImageIDFromCover(cover games.IgdbImage) string {
-	if cover.ImageID != "" {
-		return cover.ImageID
+func imageID(img games.IgdbImage) string {
+	if img.ImageID != "" {
+		return img.ImageID
 	}
 
-	if cover.Url != "" {
-		return extractImageID(cover.Url)
-	}
+	return extractImageID(img.Url)
+}
 
-	return ""
+// galleryItems maps the images that have an ID among the first maxGalleryItems.
+func galleryItems(images []games.IgdbImage) []models.GalleryItem {
+	var items []models.GalleryItem
+	for _, img := range images[:min(len(images), maxGalleryItems)] {
+		if url := buildIgdbImageURL(imageID(img), "1080p"); url != nil {
+			items = append(items, models.GalleryItem{Standard: *url, Original: *url})
+		}
+	}
+	return items
 }
 
 func buildImages(item games.IgdbGame) *models.Images {
-	posterID := getImageIDFromCover(item.Cover)
+	posterID := imageID(item.Cover)
 
 	posterStandard := buildIgdbImageURL(posterID, "720p")
 	posterOriginal := buildIgdbImageURL(posterID, "1080p")
 
-	var additionalGalleries []models.GalleryItem
-
-	for i, s := range item.Screenshots {
-		if i >= 4 {
-			break
-		}
-
-		imgID := s.ImageID
-
-		if imgID == "" {
-			imgID = extractImageID(s.Url)
-		}
-
-		if imgID != "" {
-			std := buildIgdbImageURL(imgID, "1080p")
-
-			if std != nil {
-				additionalGalleries = append(additionalGalleries, models.GalleryItem{
-					Standard: *std,
-					Original: *std,
-				})
-			}
-		}
-	}
-
-	for i, a := range item.Artworks {
-		if i >= 4 {
-			break
-		}
-
-		imgID := a.ImageID
-
-		if imgID == "" {
-			imgID = extractImageID(a.Url)
-		}
-
-		if imgID != "" {
-			std := buildIgdbImageURL(imgID, "1080p")
-
-			if std != nil {
-				additionalGalleries = append(additionalGalleries, models.GalleryItem{
-					Standard: *std,
-					Original: *std,
-				})
-			}
-		}
-	}
-
-	if len(additionalGalleries) > 4 {
-		additionalGalleries = additionalGalleries[:4]
+	additionalGalleries := append(galleryItems(item.Screenshots), galleryItems(item.Artworks)...)
+	if len(additionalGalleries) > maxGalleryItems {
+		additionalGalleries = additionalGalleries[:maxGalleryItems]
 	}
 
 	var galleryStandard, galleryOriginal *string
 	if len(item.Screenshots) > 0 {
-		first := item.Screenshots[0]
-		imgID := first.ImageID
-
-		if imgID == "" {
-			imgID = extractImageID(first.Url)
-		}
-
-		if imgID != "" {
-			galleryStandard = buildIgdbImageURL(imgID, "screenshot_huge")
-			galleryOriginal = buildIgdbImageURL(imgID, "1080p")
-		}
+		imgID := imageID(item.Screenshots[0])
+		galleryStandard = buildIgdbImageURL(imgID, "screenshot_huge")
+		galleryOriginal = buildIgdbImageURL(imgID, "1080p")
 	}
 
 	return &models.Images{
@@ -192,7 +145,7 @@ func extractPlatforms(platforms []games.IgdbPlatform) []models.Platform {
 	for _, p := range platforms {
 		res = append(res, models.Platform{
 			Name:     p.Name,
-			ImageURL: getPlatformLogo(p.PlatformLogo),
+			ImageURL: buildIgdbImageURL(p.PlatformLogo.ImageID, "thumb"),
 		})
 	}
 
@@ -371,7 +324,7 @@ func MapSearchItem(game games.IgdbGame) models.SearchItem {
 }
 
 func MapGame(item games.IgdbGame) models.Game {
-	posterID := getImageIDFromCover(item.Cover)
+	posterID := imageID(item.Cover)
 
 	return models.Game{
 		ID:          strconv.Itoa(item.ID),
@@ -399,43 +352,13 @@ func MapGame(item games.IgdbGame) models.Game {
 }
 
 func getImageURL(img games.IgdbImage) *string {
-	if img.Url != "" {
-		if img.ImageID != "" {
-			url := fmt.Sprintf("https://images.igdb.com/igdb/image/upload/t_cover_big/%s.jpg", img.ImageID)
-			return &url
-		}
-		// IGDB URLs often start with //
-		url := "https:" + img.Url
-		return &url
-	}
-	return nil
-}
-
-func getBackdropURL(screenshots, artworks []games.IgdbImage) *string {
-	if len(screenshots) > 0 && screenshots[0].ImageID != "" {
-		url := fmt.Sprintf("https://images.igdb.com/igdb/image/upload/t_screenshot_big/%s.jpg", screenshots[0].ImageID)
-		return &url
-	}
-	if len(artworks) > 0 && artworks[0].ImageID != "" {
-		url := fmt.Sprintf("https://images.igdb.com/igdb/image/upload/t_screenshot_big/%s.jpg", artworks[0].ImageID)
-		return &url
-	}
-	return nil
-}
-
-func getReleaseDate(ts int64) *string {
-	if ts == 0 {
+	if img.Url == "" {
 		return nil
 	}
-	t := time.Unix(ts, 0)
-	s := t.Format("2006-01-02")
-	return &s
-}
-
-func getPlatformLogo(logo games.IgdbPlatformLogo) *string {
-	if logo.ImageID != "" {
-		url := fmt.Sprintf("https://images.igdb.com/igdb/image/upload/t_thumb/%s.jpg", logo.ImageID)
-		return &url
+	if img.ImageID != "" {
+		return buildIgdbImageURL(img.ImageID, "cover_big")
 	}
-	return nil
+	// IGDB URLs often start with //
+	url := "https:" + img.Url
+	return &url
 }

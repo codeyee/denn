@@ -25,9 +25,7 @@ from core.throttling import AuthRateThrottle
                     'email': 'user@example.com',
                     'first_name': 'John',
                     'last_name': 'Doe'
-                },
-                'access': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...',
-                'refresh': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...'
+                }
             }
         ),
         400: OpenApiExample(

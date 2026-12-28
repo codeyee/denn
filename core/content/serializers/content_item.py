@@ -3,8 +3,19 @@ from drf_spectacular.utils import extend_schema_field
 from content.models import ContentItem
 from content.moderation.summary import moderation_summary
 from content.services.progress_policy import get_progress_policy
+from content.utils import request_wants_source_data
 from core.serializers import BaseFlexSerializer
 from .moderation_summary import ModerationSummarySerializer
+
+VALID_SOURCE_APIS = {
+    ContentItem.ContentType.MOVIE: [ContentItem.SourceAPI.TMDB],
+    ContentItem.ContentType.TV_SHOW: [ContentItem.SourceAPI.TMDB],
+    ContentItem.ContentType.SEASON: [ContentItem.SourceAPI.TMDB],
+    ContentItem.ContentType.GAME: [ContentItem.SourceAPI.IGDB],
+    ContentItem.ContentType.ALBUM: [ContentItem.SourceAPI.SPOTIFY],
+    ContentItem.ContentType.BOOK: [ContentItem.SourceAPI.OPENLIBRARY],
+}
+
 
 class ContentItemSerializer(BaseFlexSerializer):
     source_data = serializers.SerializerMethodField()
@@ -50,9 +61,7 @@ class ContentItemSerializer(BaseFlexSerializer):
 
         rating = self.context.get('current_user_rating')
         if rating is not None and rating.content_item_id != obj.id:
-            canonical_content_id = self.context.get('canonical_content_id')
-            if rating.content_item_id != canonical_content_id:
-                rating = None
+            rating = None
         prefetched_ratings = getattr(obj, 'current_user_ratings', None)
         if rating is None and prefetched_ratings is not None:
             rating = prefetched_ratings[0] if prefetched_ratings else None
@@ -125,17 +134,7 @@ class ContentItemSerializer(BaseFlexSerializer):
             return True
         if self.context.get('source_data_cache') is not None:
             return True
-        request = self.context.get('request')
-        if request:
-            if request.query_params.get('source_fields'):
-                return True
-            expand = request.query_params.get('expand', '')
-            if 'content_item' in expand or 'source_data' in expand:
-                return True
-            include = request.query_params.get('include_source_data', '').lower()
-            if include in ('true', '1'):
-                return True
-        return False
+        return request_wants_source_data(self.context.get('request'))
 
     def get_source_data(self, obj):
         if not self._should_include_source_data():
@@ -203,17 +202,8 @@ class ContentItemSerializer(BaseFlexSerializer):
         source_api = attrs.get('source_api')
         content_type = attrs.get('content_type')
 
-        valid_combinations = {
-            ContentItem.ContentType.MOVIE: [ContentItem.SourceAPI.TMDB],
-            ContentItem.ContentType.TV_SHOW: [ContentItem.SourceAPI.TMDB],
-            ContentItem.ContentType.SEASON: [ContentItem.SourceAPI.TMDB],
-            ContentItem.ContentType.GAME: [ContentItem.SourceAPI.IGDB],
-            ContentItem.ContentType.ALBUM: [ContentItem.SourceAPI.SPOTIFY],
-            ContentItem.ContentType.BOOK: [ContentItem.SourceAPI.OPENLIBRARY],
-        }
-
         if content_type and source_api:
-            valid_apis = valid_combinations.get(content_type, [])
+            valid_apis = VALID_SOURCE_APIS.get(content_type, [])
 
             if source_api not in valid_apis:
                 raise serializers.ValidationError(f"source_api '{source_api}' is not valid for content_type '{content_type}'")

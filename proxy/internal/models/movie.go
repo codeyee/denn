@@ -62,13 +62,8 @@ func (m *Movie) ToResponse() MovieResponse {
 		Certifications:  m.Certifications,
 	}
 
-	if m.Images != nil {
-		resp.Images = m.Images.ToList(DefaultImagesSize)
-	}
-
-	if m.Platforms != nil {
-		resp.Platforms = m.Platforms
-	}
+	resp.Images = m.Images.ToList(DefaultImagesSize)
+	resp.Platforms = m.Platforms
 
 	return resp
 }

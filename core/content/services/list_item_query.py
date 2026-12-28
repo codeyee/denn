@@ -89,10 +89,6 @@ class ListItemQuery:
     group_by: Optional[str] = None
 
     @property
-    def has_filters(self) -> bool:
-        return bool(self.filters) or bool(self.range_filters)
-
-    @property
     def has_grouping(self) -> bool:
         return self.group_by is not None
 
@@ -119,7 +115,6 @@ def parse_list_item_query(query_params) -> ListItemQuery:
 
     Recognized params:
       filter[<field>]    csv supported for IN-style filtering
-      filter_<field>     legacy alternative (only documented as fallback)
       sort               csv, prefix `-` for desc
       group_by           single field
     """

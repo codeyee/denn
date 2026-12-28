@@ -1,7 +1,6 @@
 package movies
 
 import (
-	"fmt"
 	"net/http"
 	"strconv"
 
@@ -53,14 +52,7 @@ func (h *Handler) Search(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, common.PaginatedResponse{
-		Metadata: common.PaginationMetadata{
-			Page:         result.Page,
-			TotalPages:   result.TotalPages,
-			TotalResults: result.TotalResults,
-		},
-		Results: result.Results,
-	})
+	common.RespondPaginated(c, result.Page, result.TotalPages, result.TotalResults, result.Results)
 }
 
 // Trending godoc
@@ -86,14 +78,7 @@ func (h *Handler) Trending(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, common.PaginatedResponse{
-		Metadata: common.PaginationMetadata{
-			Page:         result.Page,
-			TotalPages:   result.TotalPages,
-			TotalResults: result.TotalResults,
-		},
-		Results: result.Results,
-	})
+	common.RespondPaginated(c, result.Page, result.TotalPages, result.TotalResults, result.Results)
 }
 
 // Detail godoc
@@ -146,27 +131,8 @@ func (h *Handler) Detail(c *gin.Context) {
 // @Security     BearerAuth
 // @Router       /movies/bulk [get]
 func (h *Handler) Bulk(c *gin.Context) {
-	idsParam := c.Query("ids")
-
-	if idsParam == "" {
-		common.RespondError(c, http.StatusBadRequest, common.CodeMissingParameter, "ids parameter is required")
-		return
-	}
-
-	ids, err := common.ParseIDs(idsParam)
-
-	if err != nil {
-		common.RespondError(c, http.StatusBadRequest, common.CodeInvalidParameter, "invalid ids format, expected comma-separated integers")
-		return
-	}
-
-	if len(ids) == 0 {
-		common.RespondError(c, http.StatusBadRequest, common.CodeMissingParameter, "at least one id is required")
-		return
-	}
-
-	if len(ids) > maxBulkIDs {
-		common.RespondError(c, http.StatusBadRequest, common.CodeLimitExceeded, fmt.Sprintf("maximum %d ids allowed per request", maxBulkIDs))
+	ids, ok := common.ParseBulkIDs(c, maxBulkIDs)
+	if !ok {
 		return
 	}
 

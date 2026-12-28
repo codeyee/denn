@@ -234,29 +234,7 @@ class PublicProfileOverviewView(PublicProfileBaseView):
 
         public_lists = _public_lists_queryset(user)
         list_rows = list(
-            public_lists.select_related("owner")
-            .prefetch_related(
-                Prefetch(
-                    "memberships",
-                    queryset=ListMembership.objects.select_related("user").only(
-                        "id",
-                        "user_list",
-                        "user",
-                        "role",
-                        "user__id",
-                        "user__username",
-                    ),
-                )
-            )
-            .annotate(
-                item_count_annotated=Count("items", distinct=True),
-                member_count_annotated=Count(
-                    "memberships",
-                    filter=effective_membership_count_filter(),
-                    distinct=True,
-                ),
-            )
-            .order_by("-updated_at", "-id")[:4]
+            _with_list_card_data(public_lists).order_by("-updated_at", "-id")[:4]
         )
 
         content_ids = {
@@ -281,17 +259,19 @@ class PublicProfileOverviewView(PublicProfileBaseView):
                 }
             )
 
-        recent_reviews = [
-            _serialize_rating(row, content_map, is_favorite=False)
-            for row in review_rows
-            if row["content_item_id"] in content_map
-        ]
         favorite_ids = {
             row["content_item_id"]
             for row in favorite_rows
         }
-        for review in recent_reviews:
-            review["is_favorite"] = review["content"]["id"] in favorite_ids
+        recent_reviews = [
+            _serialize_rating(
+                row,
+                content_map,
+                is_favorite=row["content_item_id"] in favorite_ids,
+            )
+            for row in review_rows
+            if row["content_item_id"] in content_map
+        ]
 
         recent_completed = [
             _serialize_completed(row, content_map)
@@ -507,16 +487,7 @@ class PublicProfileProgressView(PublicProfileBaseView):
         if favorite is not None:
             queryset = queryset.filter(is_favorite=favorite)
 
-        min_score = _parse_score_filter(request, "minScore")
-        max_score = _parse_score_filter(request, "maxScore")
-        if min_score is not None and max_score is not None and min_score > max_score:
-            raise ValidationError({
-                "maxScore": ["Must be greater than or equal to minScore."]
-            })
-        if min_score is not None:
-            queryset = queryset.filter(rating_score__gte=min_score)
-        if max_score is not None:
-            queryset = queryset.filter(rating_score__lte=max_score)
+        queryset = _filter_score_range(queryset, request, "rating_score")
 
         ordering = _progress_ordering(request)
         page = self.paginate_queryset(queryset.order_by(*ordering))
@@ -602,16 +573,7 @@ class PublicProfileRatingsView(PublicProfileBaseView):
         favorite = request.query_params.get("favorite")
         if favorite in {"true", "false"}:
             queryset = queryset.filter(is_favorite=favorite == "true")
-        min_score = _parse_score_filter(request, "minScore")
-        max_score = _parse_score_filter(request, "maxScore")
-        if min_score is not None and max_score is not None and min_score > max_score:
-            raise ValidationError({
-                "maxScore": ["Must be greater than or equal to minScore."]
-            })
-        if min_score is not None:
-            queryset = queryset.filter(score__gte=min_score)
-        if max_score is not None:
-            queryset = queryset.filter(score__lte=max_score)
+        queryset = _filter_score_range(queryset, request, "score")
 
         ordering = {
             "oldest": ("created_at", "id"),
@@ -730,31 +692,7 @@ class PublicProfileListsView(PublicProfileBaseView):
     )
     def get(self, request, username):
         user = self.get_profile_user()
-        queryset = (
-            _public_lists_queryset(user)
-            .select_related("owner")
-            .prefetch_related(
-                Prefetch(
-                    "memberships",
-                    queryset=ListMembership.objects.select_related("user").only(
-                        "id",
-                        "user_list",
-                        "user",
-                        "role",
-                        "user__id",
-                        "user__username",
-                    ),
-                )
-            )
-            .annotate(
-                item_count_annotated=Count("items", distinct=True),
-                member_count_annotated=Count(
-                    "memberships",
-                    filter=effective_membership_count_filter(),
-                    distinct=True,
-                ),
-            )
-        )
+        queryset = _with_list_card_data(_public_lists_queryset(user))
         query = request.query_params.get("q", "").strip()
         if query:
             queryset = queryset.filter(name__icontains=query)
@@ -805,6 +743,20 @@ def _filter_content_queryset(queryset, request):
     return queryset
 
 
+def _filter_score_range(queryset, request, field):
+    min_score = _parse_score_filter(request, "minScore")
+    max_score = _parse_score_filter(request, "maxScore")
+    if min_score is not None and max_score is not None and min_score > max_score:
+        raise ValidationError({
+            "maxScore": ["Must be greater than or equal to minScore."]
+        })
+    if min_score is not None:
+        queryset = queryset.filter(**{f"{field}__gte": min_score})
+    if max_score is not None:
+        queryset = queryset.filter(**{f"{field}__lte": max_score})
+    return queryset
+
+
 def _public_lists_queryset(user):
     ids = (
         UserList.objects.filter(
@@ -816,6 +768,34 @@ def _public_lists_queryset(user):
         .distinct()
     )
     return UserList.objects.filter(id__in=Subquery(ids))
+
+
+def _with_list_card_data(queryset):
+    """Load what `_serialize_list` reads from each list."""
+    return (
+        queryset.select_related("owner")
+        .prefetch_related(
+            Prefetch(
+                "memberships",
+                queryset=ListMembership.objects.select_related("user").only(
+                    "id",
+                    "user_list",
+                    "user",
+                    "role",
+                    "user__id",
+                    "user__username",
+                ),
+            )
+        )
+        .annotate(
+            item_count_annotated=Count("items", distinct=True),
+            member_count_annotated=Count(
+                "memberships",
+                filter=effective_membership_count_filter(),
+                distinct=True,
+            ),
+        )
+    )
 
 
 def _content_map(content_ids):

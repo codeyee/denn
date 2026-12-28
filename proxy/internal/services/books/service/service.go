@@ -145,22 +145,7 @@ func (s *Service) GetTrendingBooks(ctx context.Context, page, limit int) (Search
 	items = servicecommon.FilterEligibleSearchItems(items, time.Now())
 
 	total := len(items)
-	offset := (page - 1) * limit
-	end := offset + limit
-
-	if offset >= total {
-		items = []models.SearchItem{}
-	} else {
-		if end > total {
-			end = total
-		}
-		items = items[offset:end]
-	}
-
-	totalPages := 0
-	if total > 0 && limit > 0 {
-		totalPages = (total + limit - 1) / limit
-	}
+	items, totalPages := servicecommon.PaginateSearchItems(items, page, limit)
 
 	return SearchResult{
 		Page:         page,

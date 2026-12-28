@@ -2,11 +2,24 @@ from rest_framework import serializers
 from content.models import UserList
 from .user import UserSerializer, MemberSerializer
 from content.services.list_policy import ALL_MEMBER_ROLES, effective_memberships
+from content.utils import request_wants_source_data
 
 
 from core.serializers import BaseFlexSerializer
 
-class UserListSerializer(BaseFlexSerializer):
+class _ListCountsMixin:
+    def get_member_count(self, obj):
+        if hasattr(obj, 'member_count_annotated'):
+            return obj.member_count_annotated
+        return len(effective_memberships(obj))
+
+    def get_item_count(self, obj):
+        if hasattr(obj, 'item_count_annotated'):
+            return obj.item_count_annotated
+        return obj.items.count()
+
+
+class UserListSerializer(_ListCountsMixin, BaseFlexSerializer):
     owner = UserSerializer(read_only=True)
     member_count = serializers.SerializerMethodField()
     item_count = serializers.SerializerMethodField()
@@ -42,16 +55,6 @@ class UserListSerializer(BaseFlexSerializer):
             'members': (MemberSerializer, {'many': True}),
         }
 
-    def get_member_count(self, obj):
-        if hasattr(obj, 'member_count_annotated'):
-            return obj.member_count_annotated
-        return len(effective_memberships(obj))
-
-    def get_item_count(self, obj):
-        if hasattr(obj, 'item_count_annotated'):
-            return obj.item_count_annotated
-        return obj.items.count()
-
     def validate_list_type(self, value):
         if value == UserList.ListType.DYNAMIC:
             raise serializers.ValidationError(
@@ -62,7 +65,7 @@ class UserListSerializer(BaseFlexSerializer):
 
         return value
 
-class UserListDetailSerializer(BaseFlexSerializer):
+class UserListDetailSerializer(_ListCountsMixin, BaseFlexSerializer):
     owner = UserSerializer(read_only=True)
     members = serializers.SerializerMethodField()
     member_count = serializers.SerializerMethodField()
@@ -128,28 +131,8 @@ class UserListDetailSerializer(BaseFlexSerializer):
             context={'user_list': obj, 'membership_roles': membership_roles}
         ).data
 
-    def get_member_count(self, obj):
-        if hasattr(obj, 'member_count_annotated'):
-            return obj.member_count_annotated
-        return len(effective_memberships(obj))
-
-    def get_item_count(self, obj):
-        if hasattr(obj, 'item_count_annotated'):
-            return obj.item_count_annotated
-        return obj.items.count()
-
     def _wants_source_data(self):
-        request = self.context.get('request')
-        if not request:
-            return False
-        if request.query_params.get('include_source_data', '').lower() in ('true', '1'):
-            return True
-        if request.query_params.get('source_fields'):
-            return True
-        expand = request.query_params.get('expand', '')
-        if 'content_item' in expand or 'source_data' in expand:
-            return True
-        return False
+        return request_wants_source_data(self.context.get('request'))
 
     def _visible_items(self, obj):
         # The view prefetches this relation in display order. Reordering here

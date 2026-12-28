@@ -132,12 +132,6 @@ class ListMemberViewSet(viewsets.ViewSet):
     def partial_update(self, request, list_pk=None, pk=None):
         return self._update_role(request, list_pk, pk)
 
-    @extend_schema(
-        tags=['List Members'],
-        summary='Change a member role',
-        request=ListMembershipRoleSerializer,
-        responses={200: ListMembershipSerializer},
-    )
     def _update_role(self, request, list_pk, pk):
         user_list = self.get_list(list_pk)
         if not user_list or not is_collaborative(user_list):

@@ -1,6 +1,5 @@
 import os
 from typing import Optional, Dict, Any, List
-from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from content.models import ContentItem
@@ -25,6 +24,18 @@ TMDB_SEASONS_MAX_WORKERS = _env_int("TMDB_SEASONS_MAX_WORKERS", 10)
 
 
 _client = None
+
+
+def request_wants_source_data(request) -> bool:
+    """Whether the query string asks for `source_data` in the response."""
+    if not request:
+        return False
+    if request.query_params.get('source_fields'):
+        return True
+    expand = request.query_params.get('expand', '')
+    if 'content_item' in expand or 'source_data' in expand:
+        return True
+    return request.query_params.get('include_source_data', '').lower() in ('true', '1')
 
 
 def _get_proxy_client():
@@ -71,20 +82,6 @@ def fetch_source_data(
         return None
 
     return None
-
-
-def bulk_fetch_source_data(*_args, **_kwargs):
-    """Removed in Sprint 07 / PR-7E.
-
-    Use `content.services.source_data_orchestrator.fetch_bulk_source_data`
-    directly. The two functions are not API-compatible — the orchestrator
-    is the canonical local-first read path; this shim used to wrap it.
-    """
-    raise ImportError(
-        '410 Gone: content.utils.bulk_fetch_source_data was removed. '
-        'Import fetch_bulk_source_data from '
-        'content.services.source_data_orchestrator instead.'
-    )
 
 
 def _bulk_fetch_tmdb(

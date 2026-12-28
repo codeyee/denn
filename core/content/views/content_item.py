@@ -27,6 +27,7 @@ from content.moderation.summary import (
 )
 from content.serializers import ContentItemSerializer
 from content.serializers.moderation_summary import ModerationSummarySerializer
+from content.utils import request_wants_source_data
 from content.services.metadata_preparation_enqueue import enqueue_metadata_preparation
 from content.services.moderation_job_enqueue import enqueue_missing_moderation_jobs
 from content.permissions import (
@@ -253,16 +254,6 @@ class ContentItemViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
 
         return queryset
 
-    def _wants_source_data(self, request):
-        """Mirror of ContentItemSerializer._should_include_source_data."""
-        if request.query_params.get('source_fields'):
-            return True
-        expand = request.query_params.get('expand', '')
-        if 'content_item' in expand or 'source_data' in expand:
-            return True
-        include = request.query_params.get('include_source_data', '').lower()
-        return include in ('true', '1')
-
     def list(self, request, *args, **kwargs):
         """Override to precompute source_data_cache once per page.
 
@@ -276,7 +267,7 @@ class ContentItemViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
         items_to_serialize = page if page is not None else list(queryset)
 
         context = self.get_serializer_context()
-        if self._wants_source_data(request) and items_to_serialize:
+        if request_wants_source_data(request) and items_to_serialize:
             from content.services.source_data_orchestrator import fetch_bulk_source_data
             country_code = request.query_params.get('country')
             context['source_data_cache'] = fetch_bulk_source_data(
@@ -357,7 +348,7 @@ class ContentItemViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
 
         items = list(queryset)
         context = self.get_serializer_context()
-        if self._wants_source_data(request) and items:
+        if request_wants_source_data(request) and items:
             from content.services.source_data_orchestrator import fetch_bulk_source_data
             country_code = request.query_params.get('country')
             context['source_data_cache'] = fetch_bulk_source_data(

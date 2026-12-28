@@ -18,15 +18,19 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import os
 import random
 import re
-import tempfile
 from argparse import ArgumentTypeError
 from typing import Any, NamedTuple
 
 from django.core.management.base import BaseCommand, CommandError
 
+from content.management.commands._cli import (
+    non_negative_int,
+    positive_int,
+    validate_output_path,
+    write_json_atomic,
+)
 from content.models import ContentItem
 from content.moderation import ModerationStateError
 from content.moderation.evaluation_cases import (
@@ -92,26 +96,6 @@ class _Candidate(NamedTuple):
     case: dict[str, Any]
 
 
-def _positive_int(raw):
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        raise ArgumentTypeError('must be a positive integer')
-    if isinstance(raw, bool) or value <= 0:
-        raise ArgumentTypeError('must be a positive integer')
-    return value
-
-
-def _non_negative_int(raw):
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        raise ArgumentTypeError('must be a non-negative integer')
-    if isinstance(raw, bool) or value < 0:
-        raise ArgumentTypeError('must be a non-negative integer')
-    return value
-
-
 def _share(raw):
     try:
         value = float(raw)
@@ -149,44 +133,6 @@ def _read_ids_file(path: str) -> list[int]:
     if not ids:
         raise CommandError('--ids-file contains no ids')
     return sorted(ids)
-
-
-def _validate_output_path(path: str) -> None:
-    if not isinstance(path, str) or not path:
-        raise CommandError('invalid --output path: path must be a non-empty string')
-    if '\x00' in path:
-        raise CommandError('invalid --output path: NUL bytes are not allowed')
-
-    try:
-        absolute_path = os.path.abspath(path)
-        directory = os.path.dirname(absolute_path)
-    except (OSError, TypeError, ValueError) as error:
-        raise CommandError(f'invalid --output path: {error}') from error
-
-    if not os.path.isdir(directory):
-        raise CommandError(
-            f'output parent is missing or not a directory: {directory}')
-    if not os.access(directory, os.W_OK):
-        raise CommandError(f'output directory is not writable: {directory}')
-    if os.path.isdir(absolute_path):
-        raise CommandError(f'output path is a directory: {absolute_path}')
-
-
-def _write_json_atomic(path: str, document: dict) -> None:
-    directory = os.path.dirname(os.path.abspath(path))
-    fd, tmp_path = tempfile.mkstemp(dir=directory, prefix='.moderation-candidates-',
-                                     suffix='.tmp')
-    try:
-        with os.fdopen(fd, 'w', encoding='utf-8') as handle:
-            json.dump(document, handle, ensure_ascii=False, indent=2)
-            handle.write('\n')
-        os.replace(tmp_path, path)
-    except Exception:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
-        raise
 
 
 def _state_bytes(state: dict) -> int:
@@ -339,13 +285,13 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('--output', required=True,
                             help='destination JSON file (atomic write)')
-        parser.add_argument('--sample-size', type=_positive_int, default=300)
-        parser.add_argument('--min-per-stratum', type=_non_negative_int, default=30)
+        parser.add_argument('--sample-size', type=positive_int, default=300)
+        parser.add_argument('--min-per-stratum', type=non_negative_int, default=30)
         parser.add_argument(
             '--sensitive-share', type=_share, default=0.35,
             help='target share of each stratum drawn from lexicon matches')
         parser.add_argument('--seed', type=_seed, default='denn-jev-eval-v1')
-        parser.add_argument('--max-state-bytes', type=_positive_int, default=20_000)
+        parser.add_argument('--max-state-bytes', type=positive_int, default=20_000)
         parser.add_argument(
             '--ids-file', metavar='PATH',
             help=('newline-separated ContentItem ids to export instead of '
@@ -357,7 +303,7 @@ class Command(BaseCommand):
         output = options['output']
         index_path = output + _INDEX_SUFFIX
         for path in (output, index_path):
-            _validate_output_path(path)
+            validate_output_path(path, 'output')
         ids = _read_ids_file(options['ids_file']) if options['ids_file'] else None
 
         seed = options['seed']
@@ -392,8 +338,9 @@ class Command(BaseCommand):
         index = {candidate.case['case_id']: candidate.pk for candidate in selected}
 
         try:
-            _write_json_atomic(index_path, index)
-            _write_json_atomic(output, document)
+            for path, data in ((index_path, index), (output, document)):
+                write_json_atomic(path, data, prefix='.moderation-candidates-',
+                                  ensure_ascii=False, indent=2)
         except OSError as error:
             raise CommandError(f'cannot write --output: {error}')
         self.stdout.write(json.dumps(

@@ -19,22 +19,10 @@ func getImageURL(images []spotify.SpotifyImage, size string) *string {
 		return nil
 	}
 
-	switch size {
-	case "large":
-		return &images[0].URL
-	case "medium":
-		if len(images) > 1 {
-			return &images[1].URL
-		}
-		return &images[0].URL
-	case "small":
-		if len(images) > 2 {
-			return &images[2].URL
-		}
-		return &images[0].URL
-	default:
-		return &images[0].URL
+	if size == "medium" && len(images) > 1 {
+		return &images[1].URL
 	}
+	return &images[0].URL
 }
 
 func buildImages(images []spotify.SpotifyImage) *models.Images {
@@ -42,16 +30,9 @@ func buildImages(images []spotify.SpotifyImage) *models.Images {
 		return nil
 	}
 
-	posterStandard := getImageURL(images, "medium")
-	posterOriginal := getImageURL(images, "large")
-
-	if posterStandard == nil && posterOriginal == nil {
-		return nil
-	}
-
 	return &models.Images{
-		PosterStandard: posterStandard,
-		PosterOriginal: posterOriginal,
+		PosterStandard: getImageURL(images, "medium"),
+		PosterOriginal: getImageURL(images, "large"),
 	}
 }
 

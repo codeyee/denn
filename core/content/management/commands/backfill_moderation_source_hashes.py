@@ -7,33 +7,12 @@ materialized hash was computed from the previous state shape.
 """
 from __future__ import annotations
 
-from argparse import ArgumentTypeError
-
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from content.management.commands._cli import non_negative_int, positive_int
 from content.models import ContentItem
 from content.services.moderation_source_hash import persist_current_moderation_source_hash
-
-
-def _positive_int(raw):
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        raise ArgumentTypeError("must be a positive integer")
-    if value <= 0:
-        raise ArgumentTypeError("must be a positive integer")
-    return value
-
-
-def _non_negative_int(raw):
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        raise ArgumentTypeError("must be a non-negative integer")
-    if value < 0:
-        raise ArgumentTypeError("must be a non-negative integer")
-    return value
 
 
 class Command(BaseCommand):
@@ -43,8 +22,8 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
-        parser.add_argument("--limit", type=_positive_int, required=True)
-        parser.add_argument("--after-id", type=_non_negative_int, default=0)
+        parser.add_argument("--limit", type=positive_int, required=True)
+        parser.add_argument("--after-id", type=non_negative_int, default=0)
         parser.add_argument(
             "--recompute",
             action="store_true",

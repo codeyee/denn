@@ -169,14 +169,13 @@ For per-route p50/p95 latency, aggregate `duration_ms` grouped by
 
 ### When we will revisit this
 
-The `clients.CacheRecorder` interface is intentionally still defined
-in `proxy/internal/clients/cached_client.go`. When we install
-Prometheus (or OpenTelemetry) we will:
+The proxy has no metrics hook today. When we install Prometheus (or
+OpenTelemetry) we will:
 
 1. Add the client library on a dedicated internal listener (e.g.
    `:9090/metrics`), separate from the public API.
-2. Provide an implementation of `CacheRecorder` that delegates to the
-   real metric, and call `SetRecorder` from `cmd/api/main.go`.
+2. Count cache hits, misses and errors in `CachedClient`
+   (`proxy/internal/clients/cached_client.go`).
 3. Pick histogram buckets based on the latencies we actually observe
    in logs by then, not on guesswork now.
 
@@ -245,7 +244,6 @@ docker compose logs proxy \
 
 - Ship logs to a backend (Loki / CloudWatch / etc.) with retention.
 - Add a real Prometheus `/metrics` endpoint on a dedicated internal
-  listener and wire it through the existing `clients.CacheRecorder`
-  interface.
+  listener, with cache hits, misses and errors from `CachedClient`.
 - Add OpenTelemetry tracing using `X-Request-Id` as the trace id seed
   so today's correlation continues to work.

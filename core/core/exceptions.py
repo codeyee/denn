@@ -15,15 +15,7 @@ from rest_framework.response import Response
 from rest_framework import status as http_status
 
 from core.error_codes import ErrorCode, ErrorCodeData
-
-
-def _current_request_id() -> str:
-    """Return the request_id set by RequestIdMiddleware (PR-6C), or ''."""
-    try:
-        from core.middleware.request_id import get_current_request_id
-        return get_current_request_id() or ''
-    except Exception:
-        return ''
+from core.middleware.request_id import get_current_request_id
 
 
 class APIError(Exception):
@@ -39,91 +31,11 @@ class APIError(Exception):
             'message': self.message,
             **self.extra_data,
         }
-        request_id = _current_request_id()
+        request_id = get_current_request_id()
         if request_id:
             response_data['request_id'] = request_id
 
         return Response(response_data, status=self.error_code.http_status)
-
-
-class NotFoundException(APIError):
-    def __init__(self, resource_type: str = 'Resource'):
-        super().__init__(
-            ErrorCode.RESOURCE_NOT_FOUND,
-            custom_message=f'{resource_type} not found'
-        )
-
-
-class InvalidParameterException(APIError):
-    def __init__(self, message: str):
-        super().__init__(
-            ErrorCode.INVALID_PARAMETER,
-            custom_message=message
-        )
-
-
-class MissingParameterException(APIError):
-    def __init__(self, parameter_name: str):
-        super().__init__(
-            ErrorCode.MISSING_PARAMETER,
-            custom_message=f'Missing required parameter: {parameter_name}'
-        )
-
-
-class TimeoutException(APIError):
-    def __init__(self, custom_message: str = None):
-        super().__init__(
-            ErrorCode.TIMEOUT,
-            custom_message=custom_message
-        )
-
-
-class ConnectionErrorException(APIError):
-    def __init__(self, custom_message: str = None):
-        super().__init__(
-            ErrorCode.CONNECTION_ERROR,
-            custom_message=custom_message
-        )
-
-
-class ResponseNotJsonException(APIError):
-    def __init__(self, custom_message: str = None):
-        super().__init__(
-            ErrorCode.RESPONSE_NOT_JSON,
-            custom_message=custom_message
-        )
-
-
-class InternalServerException(APIError):
-    def __init__(self, custom_message: str = None):
-        super().__init__(
-            ErrorCode.INTERNAL_SERVER_ERROR,
-            custom_message=custom_message
-        )
-
-
-class UnauthorizedException(APIError):
-    def __init__(self, custom_message: str = None):
-        super().__init__(
-            ErrorCode.UNAUTHORIZED,
-            custom_message=custom_message
-        )
-
-
-class ForbiddenException(APIError):
-    def __init__(self, custom_message: str = None):
-        super().__init__(
-            ErrorCode.FORBIDDEN,
-            custom_message=custom_message
-        )
-
-
-class RateLimitExceededException(APIError):
-    def __init__(self, custom_message: str = None):
-        super().__init__(
-            ErrorCode.RATE_LIMIT_EXCEEDED,
-            custom_message=custom_message
-        )
 
 
 class DuplicateItemException(APIError):
@@ -145,7 +57,7 @@ def custom_exception_handler(exc, context):
     if response is None:
         return None
 
-    request_id = _current_request_id()
+    request_id = get_current_request_id()
 
     if isinstance(response.data, dict):
         envelope = {

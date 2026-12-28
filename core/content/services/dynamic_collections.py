@@ -31,6 +31,11 @@ class DynamicCollectionDefinition:
     content_types: tuple[str, ...] = ()
     random_enabled: bool = False
 
+    def matches(self, status: str, content_type: str) -> bool:
+        if self.status and self.status != status:
+            return False
+        return not self.content_types or content_type in self.content_types
+
 
 DYNAMIC_COLLECTIONS: tuple[DynamicCollectionDefinition, ...] = (
     DynamicCollectionDefinition(
@@ -139,11 +144,6 @@ def collection_settings(user) -> tuple[bool, dict[str, bool]]:
     }
 
 
-def is_collection_available(user, definition: DynamicCollectionDefinition) -> bool:
-    globally_enabled, enabled_by_key = collection_settings(user)
-    return globally_enabled and enabled_by_key[definition.key]
-
-
 def ensure_dynamic_collections(user) -> dict[str, UserList]:
     """Create the ten system lists lazily, without touching manual lists."""
     existing = {
@@ -180,19 +180,6 @@ def ensure_dynamic_collections(user) -> dict[str, UserList]:
     return existing
 
 
-def dynamic_list_queryset(user):
-    """Return only system lists that are currently visible to their owner."""
-    globally_enabled, enabled_by_key = collection_settings(user)
-    if not globally_enabled:
-        return UserList.objects.none()
-    visible_keys = [key for key, enabled in enabled_by_key.items() if enabled]
-    return UserList.objects.filter(
-        owner=user,
-        list_type=UserList.ListType.DYNAMIC,
-        dynamic_key__in=visible_keys,
-    )
-
-
 @transaction.atomic
 def sync_dynamic_collections(user) -> dict[str, UserList]:
     """Materialize tracking filters as read-only ListItem membership."""
@@ -210,11 +197,8 @@ def sync_dynamic_collections(user) -> dict[str, UserList]:
     }
     for content_item_id, status, content_type in tracking_rows:
         for definition in DYNAMIC_COLLECTIONS:
-            if definition.status and definition.status != status:
-                continue
-            if definition.content_types and content_type not in definition.content_types:
-                continue
-            expected_ids[definition.key].add(content_item_id)
+            if definition.matches(status, content_type):
+                expected_ids[definition.key].add(content_item_id)
 
     list_key_by_id = {user_list.id: key for key, user_list in lists_by_key.items()}
     existing_items: dict[str, dict[int, tuple[int, int]]] = defaultdict(dict)
@@ -302,14 +286,8 @@ def collection_counts(user) -> dict[str, int]:
     counts = {definition.key: 0 for definition in DYNAMIC_COLLECTIONS}
     for row in rows:
         for definition in DYNAMIC_COLLECTIONS:
-            if definition.status and definition.status != row["status"]:
-                continue
-            if (
-                definition.content_types
-                and row["content_item__content_type"] not in definition.content_types
-            ):
-                continue
-            counts[definition.key] += row["count"]
+            if definition.matches(row["status"], row["content_item__content_type"]):
+                counts[definition.key] += row["count"]
     return counts
 
 

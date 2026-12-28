@@ -112,7 +112,7 @@ func (c *Client) getCachedChartAlbums(ctx context.Context, key string) ([]chartA
 	return albums, true
 }
 
-// fetchAndParseCharts now goes through the shared BaseClient so transient
+// fetchAndParseCharts goes through the shared BaseClient so transient
 // 5xx/429 from the public Charts host get retried with jitter and proper
 // classification, just like the rest of our upstream calls.
 func (c *Client) fetchAndParseCharts(ctx context.Context) ([]chartAlbum, error) {
@@ -210,8 +210,7 @@ type chartAlbumMetadata struct {
 }
 
 type chartRawArtist struct {
-	Name       string `json:"name"`
-	SpotifyURI string `json:"spotifyUri"`
+	Name string `json:"name"`
 }
 
 // --- Normalized chart album types (cached & returned to service) ---
