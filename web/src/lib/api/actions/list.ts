@@ -8,7 +8,6 @@ import type {
     ListStatsResponse,
     BulkCheckItem,
     BulkCheckResponse,
-    PublicListDetail,
     ListItem,
 } from "@/lib/types";
 
@@ -39,20 +38,12 @@ export const listActions = {
         return api.get<UserListDetail>(`/content/lists/${id}/${query}`, true);
     },
 
-    getPublic: (id: number): Promise<PublicListDetail> => {
-        return api.get<PublicListDetail>(`/content/lists/${id}/`);
-    },
-
     create: (list: {
         name: string;
         description?: string | null;
         list_type: string;
     }): Promise<UserList> => {
         return api.post<UserList>("/content/lists/", list, true);
-    },
-
-    update: (id: number, list: Partial<UserList>): Promise<UserList> => {
-        return api.put<UserList>(`/content/lists/${id}/`, list, true);
     },
 
     patch: (id: number, list: Partial<UserList>): Promise<UserList> => {

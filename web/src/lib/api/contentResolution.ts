@@ -1,7 +1,7 @@
 import {
   getSourceApi,
   normalizeContentType,
-} from "@/lib/utils/contentTypeUtils";
+} from "@/lib/contentTypes";
 import {
   ContentType,
   type ModerationSummary,

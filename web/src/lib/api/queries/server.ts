@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 
@@ -42,18 +42,6 @@ import {
 import { queryKeys } from "./keys";
 
 const CONTENT_DETAIL_REQUEST_TIMEOUT_MS = 5_000;
-
-export function getServerQueryClient() {
-  return new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: 60_000,
-        gcTime: 5 * 60_000,
-        retry: 1,
-      },
-    },
-  });
-}
 
 export const prefetchHomeQueries = createIsomorphicFn()
   .server(async (

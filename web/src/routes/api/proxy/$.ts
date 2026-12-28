@@ -11,14 +11,8 @@ import {
   resolveDiscoveryContentIds,
   resolveHomepageContentIds,
 } from "@/server/catalog";
+import { jsonResponse } from "@/server/json-response";
 import type { BrowseResponse, HomepageResponse, MultiSearchResponse } from "@/lib/types";
-
-function jsonResponse(data: unknown, status: number, headers: HeadersInit = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json", ...headers },
-  });
-}
 
 export function isSafeProxyPath(path: string): boolean {
   if (!path || path.startsWith("/") || path.includes("\\")) return false;
@@ -63,11 +57,7 @@ function normalizeCacheStatus(value: string | null): string | null {
 }
 
 export function isCatalogDiscoveryPath(path: string) {
-  return path === "homepage" || path === "search" || isBrowsePath(path);
-}
-
-export function isBrowsePath(path: string) {
-  return path === "browse";
+  return path === "homepage" || path === "search" || path === "browse";
 }
 
 export const Route = createFileRoute("/api/proxy/$")({

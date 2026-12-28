@@ -19,7 +19,6 @@ interface ReorderOptions<TContext> {
     vars: ReorderVariables,
     context: TContext | undefined,
   ) => void;
-  onSuccess?: (vars: ReorderVariables) => void;
 }
 
 /**
@@ -49,9 +48,6 @@ export function useReorderListItemsMutation<TContext = unknown>(
         error.message || "No se pudo guardar el nuevo orden",
         "error",
       );
-    },
-    onSuccess: (_data, vars) => {
-      options.onSuccess?.(vars);
     },
     onSettled: (_data, _error, vars) => {
       qc.invalidateQueries({ queryKey: queryKeys.listItems.all(vars.listId) });

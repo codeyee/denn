@@ -18,7 +18,6 @@ interface AddOptions<TContext> {
     vars: AddVariables,
     context: TContext | undefined,
   ) => void;
-  onSuccess?: (item: ListItem, vars: AddVariables) => void;
 }
 
 /**
@@ -54,9 +53,6 @@ export function useAddContentToListMutation<TContext = unknown>(
         error.message || "No se pudo agregar el item a la lista",
         "error",
       );
-    },
-    onSuccess: (item, vars) => {
-      options.onSuccess?.(item, vars);
     },
     onSettled: (_data, _error, vars) => {
       qc.invalidateQueries({ queryKey: queryKeys.listItems.all(vars.listId) });

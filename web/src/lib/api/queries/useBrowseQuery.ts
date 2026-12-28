@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { browseActions } from "@/lib/api/actions/browse";
 import type { BrowseResponse, BrowseType } from "@/lib/types";
-import { BROWSE_PAGE_SIZE } from "./constants";
 import { queryKeys } from "./keys";
 
 interface UseBrowseQueryOptions {
@@ -35,9 +34,6 @@ export function useBrowseQuery(
     placeholderData: keepPreviousData,
     staleTime: 30_000,
     gcTime: 5 * 60_000,
-    enabled:
-      page >= 1 &&
-      page <= 100 &&
-      page * BROWSE_PAGE_SIZE > 0,
+    enabled: page >= 1 && page <= 100,
   });
 }
