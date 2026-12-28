@@ -84,8 +84,7 @@ func (s *Service) GetGameComplete(ctx context.Context, id int) (models.Game, err
 // GetBulkGames fetches the supplied IGDB IDs in fixed-size batches in parallel.
 // Per-batch failures are logged and the partial result is returned along with
 // a non-nil error so callers (notably homepage enrichment) can decide whether
-// to surface a partial response or treat it as a hard failure. The previous
-// behavior swallowed all batch errors silently, hiding rate-limit storms.
+// to surface a partial response or treat it as a hard failure.
 func (s *Service) GetBulkGames(ctx context.Context, ids []int) ([]models.Game, error) {
 	return s.bulkGames(ctx, ids, s.client.GetBulkGames)
 }
@@ -181,15 +180,7 @@ func (s *Service) GetPopularGames(ctx context.Context, limit, offset int) ([]mod
 		return nil, err
 	}
 
-	items := make([]models.SearchItem, 0, len(data))
-	for _, item := range data {
-		// Filter out games that are ONLY on Web browser (ID 82)
-		if len(item.Platforms) == 1 && item.Platforms[0].ID == 82 {
-			continue
-		}
-		items = append(items, mapper.MapSearchItem(item))
-	}
-	return servicecommon.FilterEligibleSearchItems(items, time.Now()), nil
+	return mapEligibleGames(data), nil
 }
 
 func (s *Service) GetRecentGames(ctx context.Context, limit, offset int) ([]models.SearchItem, error) {
@@ -198,6 +189,12 @@ func (s *Service) GetRecentGames(ctx context.Context, limit, offset int) ([]mode
 		return nil, err
 	}
 
+	return mapEligibleGames(data), nil
+}
+
+// mapEligibleGames drops games that are only on Web browser (platform 82) and
+// games that are not released yet.
+func mapEligibleGames(data []games.IgdbGame) []models.SearchItem {
 	items := make([]models.SearchItem, 0, len(data))
 	for _, item := range data {
 		if len(item.Platforms) == 1 && item.Platforms[0].ID == 82 {
@@ -205,7 +202,7 @@ func (s *Service) GetRecentGames(ctx context.Context, limit, offset int) ([]mode
 		}
 		items = append(items, mapper.MapSearchItem(item))
 	}
-	return servicecommon.FilterEligibleSearchItems(items, time.Now()), nil
+	return servicecommon.FilterEligibleSearchItems(items, time.Now())
 }
 
 func (s *Service) GetTrendingGames(ctx context.Context, limit, offset int) ([]models.SearchItem, error) {
@@ -247,13 +244,7 @@ func (s *Service) GetTrendingGames(ctx context.Context, limit, offset int) ([]mo
 // GetTrendingGamesDetail returns the same trending page as GetTrendingGames
 // but already mapped to full Game models. Homepage enrichment uses this to
 // avoid a second IGDB GetBulkGames round-trip for the same IDs we just
-// scored. The previous flow:
-//
-//	homepage.fetchTrending -> GetTrendingGames (resolves details to score)
-//	homepage.enrichGames   -> GetBulkGames     (re-fetches the same N IDs)
-//
-// doubled IGDB load on the trending bucket and made hitting the per-second
-// IGDB rate limit dramatically more likely.
+// scored.
 func (s *Service) GetTrendingGamesDetail(ctx context.Context, limit, offset int) ([]models.Game, error) {
 	wantMap, visitsMap, err := s.fetchTrendingPrimitives(ctx, limit)
 	if err != nil {

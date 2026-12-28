@@ -283,9 +283,7 @@ func (s *Service) GetTVShowComplete(ctx context.Context, tvID int, country strin
 	seasons := make([]models.Season, 0, len(data.Seasons))
 
 	for _, s := range data.Seasons {
-		if mapper.IsValidSeason(s) {
-			seasons = append(seasons, mapper.MapSeasonSummary(s))
-		}
+		seasons = append(seasons, mapper.MapSeasonSummary(s))
 	}
 	show.Seasons = servicecommon.FilterValidSeasonSummaries(seasons, time.Now())
 
@@ -302,7 +300,6 @@ func (s *Service) GetSeasonComplete(ctx context.Context, tvID, seasonNumber int,
 
 	var (
 		sd        seasonData
-		mu        sync.Mutex
 		wg        sync.WaitGroup
 		detailErr error
 	)
@@ -314,8 +311,6 @@ func (s *Service) GetSeasonComplete(ctx context.Context, tvID, seasonNumber int,
 		data, err := unmarshalResponse[tmdb.TmdbSeasonDetail](
 			s.client.GetSeasonDetails(ctx, tvID, seasonNumber),
 		)
-		mu.Lock()
-		defer mu.Unlock()
 		if err != nil {
 			detailErr = fmt.Errorf("season detail: %w", err)
 			return
@@ -328,8 +323,6 @@ func (s *Service) GetSeasonComplete(ctx context.Context, tvID, seasonNumber int,
 		data, err := unmarshalResponse[tmdb.TmdbTVDetail](
 			s.client.GetTVDetails(ctx, tvID, ""),
 		)
-		mu.Lock()
-		defer mu.Unlock()
 		if err != nil {
 			log.Printf("failed to fetch tv detail for season context (tv %d): %v", tvID, err)
 			return
@@ -342,8 +335,6 @@ func (s *Service) GetSeasonComplete(ctx context.Context, tvID, seasonNumber int,
 		data, err := unmarshalResponse[tmdb.TmdbImagesResponse](
 			s.client.GetSeasonImages(ctx, tvID, seasonNumber),
 		)
-		mu.Lock()
-		defer mu.Unlock()
 		if err != nil {
 			log.Printf("failed to fetch season images (tv %d, season %d): %v", tvID, seasonNumber, err)
 			return
@@ -356,8 +347,6 @@ func (s *Service) GetSeasonComplete(ctx context.Context, tvID, seasonNumber int,
 		data, err := unmarshalResponse[tmdb.TmdbWatchProvidersResponse](
 			s.client.GetSeasonWatchProviders(ctx, tvID, seasonNumber),
 		)
-		mu.Lock()
-		defer mu.Unlock()
 		if err != nil {
 			log.Printf("failed to fetch season watch providers (tv %d, season %d): %v", tvID, seasonNumber, err)
 			return
@@ -408,9 +397,7 @@ func (s *Service) GetTVShowPreview(ctx context.Context, tvID int, country string
 	show := mapper.MapTVShow(data, country)
 	seasons := make([]models.Season, 0, len(data.Seasons))
 	for _, season := range data.Seasons {
-		if mapper.IsValidSeason(season) {
-			seasons = append(seasons, mapper.MapSeasonSummary(season))
-		}
+		seasons = append(seasons, mapper.MapSeasonSummary(season))
 	}
 	show.Seasons = servicecommon.FilterValidSeasonSummaries(seasons, time.Now())
 	if !servicecommon.IsGeneralReleaseEligible(show.ReleaseDate, time.Now()) {

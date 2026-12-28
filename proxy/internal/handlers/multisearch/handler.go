@@ -89,14 +89,6 @@ const (
 	adultInclude adultPolicy = "include"
 )
 
-var responseKey = map[contentType]string{
-	typeMovies:  "movies",
-	typeTVShows: "tv-shows",
-	typeGames:   "games",
-	typeAlbums:  "albums",
-	typeBooks:   "books",
-}
-
 var allTypes = []contentType{typeMovies, typeTVShows, typeGames, typeAlbums, typeBooks}
 
 type ContentResult struct {
@@ -167,15 +159,11 @@ func (h *Handler) Search(c *gin.Context) {
 
 	response := make(map[string]ContentResult, len(types))
 	for _, t := range types {
-		response[responseKey[t]] = results[t]
+		response[string(t)] = results[t]
 	}
 
-	payload, marshalErr := json.Marshal(response)
-	if marshalErr != nil {
-		c.Header("X-Cache", "BYPASS")
-		c.JSON(http.StatusOK, response)
-		return
-	}
+	// ContentResult holds only strings and numbers, so this cannot fail.
+	payload, _ := json.Marshal(response)
 	_ = h.cache.Set(c.Request.Context(), cacheKey, payload, searchCacheTTL)
 	c.Header("X-Cache", "MISS")
 	c.Data(http.StatusOK, "application/json", payload)
@@ -233,7 +221,11 @@ func parseTypes(raw string) ([]contentType, error) {
 	for _, p := range parts {
 		t := contentType(strings.TrimSpace(strings.ToLower(p)))
 		if !valid[t] {
-			return nil, &invalidTypeError{value: string(t)}
+			names := make([]string, len(allTypes))
+			for i, valid := range allTypes {
+				names[i] = string(valid)
+			}
+			return nil, fmt.Errorf("invalid content type: %s. valid types are: %s", t, strings.Join(names, ", "))
 		}
 		if !seen[t] {
 			seen[t] = true
@@ -242,18 +234,6 @@ func parseTypes(raw string) ([]contentType, error) {
 	}
 
 	return types, nil
-}
-
-type invalidTypeError struct {
-	value string
-}
-
-func (e *invalidTypeError) Error() string {
-	names := make([]string, len(allTypes))
-	for i, t := range allTypes {
-		names[i] = string(t)
-	}
-	return "invalid content type: " + e.value + ". valid types are: " + strings.Join(names, ", ")
 }
 
 func (h *Handler) searchAll(

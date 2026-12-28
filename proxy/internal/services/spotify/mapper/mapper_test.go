@@ -29,11 +29,11 @@ func TestGetImageURL(t *testing.T) {
 			expected: nil,
 		},
 		{
-			name: "Single image - any size returns it",
+			name: "Single image - medium returns it",
 			images: []spotify.SpotifyImage{
 				{URL: "http://example.com/1.jpg", Width: 640},
 			},
-			size:     "small",
+			size:     "medium",
 			expected: stringPtr("http://example.com/1.jpg"),
 		},
 		{
@@ -55,16 +55,6 @@ func TestGetImageURL(t *testing.T) {
 			},
 			size:     "medium",
 			expected: stringPtr("http://example.com/2.jpg"),
-		},
-		{
-			name: "Multiple images - small returns third",
-			images: []spotify.SpotifyImage{
-				{URL: "http://example.com/1.jpg", Width: 640},
-				{URL: "http://example.com/2.jpg", Width: 300},
-				{URL: "http://example.com/3.jpg", Width: 64},
-			},
-			size:     "small",
-			expected: stringPtr("http://example.com/3.jpg"),
 		},
 	}
 

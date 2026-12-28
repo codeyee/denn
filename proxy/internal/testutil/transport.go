@@ -91,9 +91,7 @@ func StaticJSON(status int, body any) RoundTripFunc {
 	}
 }
 
-// HTTPClient returns an *http.Client wired to the provided transport. The
-// timeout is intentionally small (5s) so tests fail fast instead of stalling
-// when a real network call slips through.
+// HTTPClient returns an *http.Client wired to the provided transport.
 func HTTPClient(rt http.RoundTripper) *http.Client {
 	return &http.Client{Transport: rt}
 }
