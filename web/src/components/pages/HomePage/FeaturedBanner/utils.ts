@@ -3,14 +3,10 @@ import {
   getBannerMedia,
   type BannerMedia,
 } from "@/lib/utils/imageUtils";
-import { formatReleaseDate } from "@/lib/utils/dateUtils";
+import { getOriginalTitle } from "@/lib/utils/contentFields";
 
 export function getBestBannerMedia(item: Content): BannerMedia | null {
   return getBannerMedia(item.images, item.image_url);
-}
-
-export function getBestImageUrl(item: Content): string | undefined {
-  return getBestBannerMedia(item)?.imageUrl || undefined;
 }
 
 export function getFooterInfo(item: Content): string {
@@ -37,20 +33,6 @@ export function getAuthors(item: Content): string {
     } else if (firstAuthor && "name" in firstAuthor) {
       return firstAuthor.name;
     }
-  }
-  return "";
-}
-
-export function getReleaseDate(item: Content): string {
-  if (item.release_date) {
-    return formatReleaseDate(item.release_date as string);
-  }
-  return "";
-}
-
-export function getOriginalTitle(item: Content): string {
-  if ("original_title" in item && item.original_title) {
-    return item.original_title as string;
   }
   return "";
 }

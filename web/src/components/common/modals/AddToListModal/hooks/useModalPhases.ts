@@ -8,11 +8,7 @@ interface UseModalPhasesReturn {
   modalPhase: 'selection' | 'lists';
   addMode: 'show' | 'seasons';
   setAddMode: (mode: 'show' | 'seasons') => void;
-  handleContinueToLists: (
-    addMode: 'show' | 'seasons',
-    selectedSeasonsSize: number,
-    setError: (error: string | null) => void
-  ) => void;
+  handleContinueToLists: (setError: (error: string | null) => void) => void;
   handleBackToSelection: (setError: (error: string | null) => void) => void;
   resetPhases: () => void;
 }
@@ -25,15 +21,7 @@ export function useModalPhases({
   );
   const [addMode, setAddMode] = useState<'show' | 'seasons'>('show');
 
-  const handleContinueToLists = useCallback((
-    currentAddMode: 'show' | 'seasons',
-    selectedSeasonsSize: number,
-    setError: (error: string | null) => void
-  ) => {
-    if (currentAddMode === 'seasons' && selectedSeasonsSize === 0) {
-      setError("Please select at least one season to continue");
-      return;
-    }
+  const handleContinueToLists = useCallback((setError: (error: string | null) => void) => {
     setError(null);
     setModalPhase('lists');
   }, []);

@@ -7,8 +7,6 @@ interface UserAvatarProps {
   username: string;
   alt?: string;
   className?: string;
-  imageClassName?: string;
-  fallbackClassName?: string;
 }
 
 export function UserAvatar({
@@ -16,8 +14,6 @@ export function UserAvatar({
   username,
   alt = "",
   className,
-  imageClassName,
-  fallbackClassName,
 }: UserAvatarProps) {
   const [failed, setFailed] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -43,7 +39,7 @@ export function UserAvatar({
           src={avatarUrl}
           alt={alt}
           referrerPolicy="no-referrer"
-          className={cn("h-full w-full object-cover", imageClassName)}
+          className="h-full w-full object-cover"
           onError={() => setFailed(true)}
         />
       ) : (
@@ -51,7 +47,6 @@ export function UserAvatar({
           role={alt ? "img" : undefined}
           aria-label={alt || undefined}
           aria-hidden={alt ? undefined : "true"}
-          className={fallbackClassName}
         >
           {username.slice(0, 1).toUpperCase()}
         </span>

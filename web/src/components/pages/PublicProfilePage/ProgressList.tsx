@@ -7,7 +7,7 @@ import { useModerationArtworkBlur } from "@/components/common/providers/Moderati
 import {
   getContentTypeIcon,
   getContentTypeLabel,
-} from "@/lib/icons/contentTypeIcons";
+} from "@/lib/contentTypes";
 import type { PublicProgressItem } from "@/lib/types";
 import {
   formatProfileDate,
@@ -20,7 +20,7 @@ const RATING_BADGE_CLASS =
 
 export function ProgressList({ items }: { items: PublicProgressItem[] }) {
   return (
-    <VerticalList spacing="md">
+    <VerticalList>
       {items.map((item) => (
         <ProgressListRow key={item.id} item={item} />
       ))}

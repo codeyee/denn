@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Dices, Sparkles } from "lucide-react";
+import { Dices } from "lucide-react";
 
 import { Button } from "@/components/common/ui/Button";
 import { cn } from "@/lib/utils/tailwindUtils";
@@ -22,26 +22,20 @@ import type { RandomPickerItem, RandomPickerPhase } from "./types";
 export type { RandomPickerItem } from "./types";
 
 export interface RandomPickerProps {
-  title: string;
-  description: string;
   previewItems: RandomPickerItem[];
   emptyMessage: string;
   onDraw: (excludeContentId: number | null) => Promise<RandomPickerItem | null>;
   onStart?: (item: RandomPickerItem) => Promise<void>;
   className?: string;
-  showHeading?: boolean;
   autoDrawOnOpen?: boolean;
 }
 
 export function RandomPicker({
-  title,
-  description,
   previewItems,
   emptyMessage,
   onDraw,
   onStart,
   className,
-  showHeading = true,
   autoDrawOnOpen = false,
 }: RandomPickerProps) {
   const [phase, setPhase] = useState<RandomPickerPhase>("idle");
@@ -158,19 +152,6 @@ export function RandomPicker({
         className,
       )}
     >
-      {showHeading ? (
-        <div className="mb-4 flex items-start gap-3">
-          <Sparkles
-            className="mt-0.5 h-5 w-5 shrink-0 text-amber-300"
-            aria-hidden="true"
-          />
-          <div>
-            <h3 className="text-xl font-bold text-white">{title}</h3>
-            <p className="mt-1 text-sm text-white/60">{description}</p>
-          </div>
-        </div>
-      ) : null}
-
       <div className="mb-4">
         <div aria-hidden="true">
           <RandomPickerTrack

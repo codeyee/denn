@@ -5,9 +5,9 @@ import { ErrorState } from "@/components/common/state/ErrorState";
 import { EmptyState } from "@/components/common/state/EmptyState";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import { CONTENT_TYPE_DEFINITIONS } from "@/lib/contentTypes";
+import { CONTENT_TYPE_DEFINITIONS, getBrowseContentType } from "@/lib/contentTypes";
 import { useBrowseQuery } from "@/lib/api/queries";
-import { ContentType, type BrowseResponse, type BrowseType, type Content } from "@/lib/types";
+import { type BrowseResponse, type BrowseType, type Content } from "@/lib/types";
 import { BrowsePagination } from "./components/BrowsePagination";
 import { BrowseSkeleton } from "./components/BrowseSkeleton";
 import { BrowseToolbar } from "./components/BrowseToolbar";
@@ -33,7 +33,7 @@ export function BrowsePage({
   initialData,
 }: BrowsePageProps) {
   const router = useRouter();
-  const definition = CONTENT_TYPE_DEFINITIONS[definitionType(type)];
+  const definition = CONTENT_TYPE_DEFINITIONS[getBrowseContentType(type)];
   const query = search.q?.trim() ?? "";
   const browseQuery = useBrowseQuery(
     type,
@@ -142,14 +142,4 @@ function BrowseGrid({ items }: { items: Content[] }) {
       ))}
     </div>
   );
-}
-
-function definitionType(type: BrowseType) {
-  switch (type) {
-    case "movies": return ContentType.MOVIE;
-    case "tv-shows": return ContentType.TV_SHOW;
-    case "games": return ContentType.GAME;
-    case "music": return ContentType.ALBUM;
-    case "books": return ContentType.BOOK;
-  }
 }

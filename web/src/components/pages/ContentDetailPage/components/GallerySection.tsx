@@ -11,10 +11,7 @@ import {
   BookDetail,
   TVSeasonDetail
 } from "@/lib/types";
-import {
-  ImageLightbox,
-  type ImageGalleryItem,
-} from "@/components/common/media/ImageLightbox";
+import { ImageLightbox } from "@/components/common/media/ImageLightbox";
 import { ModerationRevealButton } from "@/components/common/media/ModerationRevealButton";
 import { useModerationArtworkReveal } from "@/components/common/media/useModerationArtworkReveal";
 
@@ -37,16 +34,8 @@ export function GallerySection({ detailData, contentItem, allowAdultContent }: G
     allowAdultContent,
   );
 
-  if (!detailData) return null;
-
-  if (contentType === ContentType.SEASON) return null;
-
   if (galleryImages.length === 0) return null;
 
-  const lightboxItems: ImageGalleryItem[] = galleryImages.map((image) => ({
-    ...image,
-    title: image.title,
-  }));
   return (
     <div className="layout-content mt-8">
       <div className="mb-6 flex items-center justify-between gap-4">
@@ -80,7 +69,7 @@ export function GallerySection({ detailData, contentItem, allowAdultContent }: G
       </div>
 
       <ImageLightbox
-        items={lightboxItems}
+        items={galleryImages}
         activeIndex={activeIndex}
         isOpen={activeIndex !== null}
         onOpenChange={(open) => {

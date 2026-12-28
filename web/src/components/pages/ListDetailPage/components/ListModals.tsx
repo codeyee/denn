@@ -109,7 +109,6 @@ export function ListModals({
         description={`Are you sure you want to delete "${list.name}"? This action cannot be undone.`}
         confirmText="Delete"
         cancelText="Cancel"
-        variant="danger"
         isLoading={actionLoading}
       />
 
@@ -125,7 +124,6 @@ export function ListModals({
         description="Are you sure you want to remove this item from the list?"
         confirmText="Remove"
         cancelText="Cancel"
-        variant="danger"
         isLoading={actionLoading}
       />
 

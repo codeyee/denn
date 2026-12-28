@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { useSettings } from "@/hooks/useSettings";
+import { useSettingsStore } from "@/stores/settings-store";
 
 import { MosaicGallery } from "./MosaicGallery";
 
@@ -10,8 +10,6 @@ type BackgroundCardImage = {
 };
 
 const AUTH_BACKDROP_IMAGE_LIMIT = 24;
-const AUTH_MOSAIC_ROWS = 5;
-const AUTH_MOSAIC_ITEMS_PER_ROW = 16;
 
 const isBackgroundCardImage = (value: unknown): value is BackgroundCardImage => {
   if (!value || typeof value !== "object") {
@@ -24,7 +22,7 @@ const isBackgroundCardImage = (value: unknown): value is BackgroundCardImage => 
 
 export function AuthBackdrop() {
   const [images, setImages] = useState<BackgroundCardImage[]>([]);
-  const { settings } = useSettings();
+  const animationsEnabled = useSettingsStore((s) => s.animationsEnabled);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,10 +42,8 @@ export function AuthBackdrop() {
               .slice(0, AUTH_BACKDROP_IMAGE_LIMIT),
           );
         }
-      } catch (error) {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
-          setImages([]);
-        }
+      } catch {
+        // The backdrop is decorative: it stays empty when cards cannot load.
       }
     };
 
@@ -58,17 +54,12 @@ export function AuthBackdrop() {
   return (
     <div
       aria-hidden="true"
-      data-animations={settings.animationsEnabled ? "enabled" : "disabled"}
+      data-animations={animationsEnabled ? "enabled" : "disabled"}
       className="pointer-events-none fixed inset-0 overflow-hidden bg-[var(--color-hero-gradient)]"
     >
       <div className="absolute inset-0 opacity-75">
         {images.length > 0 && (
-          <MosaicGallery
-            images={images}
-            rows={AUTH_MOSAIC_ROWS}
-            itemsPerRow={AUTH_MOSAIC_ITEMS_PER_ROW}
-            imageBorderRadius="12px"
-          />
+          <MosaicGallery images={images} />
         )}
       </div>
       <div

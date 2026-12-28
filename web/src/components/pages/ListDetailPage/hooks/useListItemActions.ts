@@ -36,7 +36,6 @@ interface UseListItemActionsOptions {
 
 interface UseListItemActionsReturn {
   actionLoading: boolean;
-  error: string | null;
   handleUpdateList: (
     name: string,
     description?: string,
@@ -76,7 +75,6 @@ export function useListItemActions({
   currentUserId,
 }: UseListItemActionsOptions): UseListItemActionsReturn {
   const [actionLoading, setActionLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const updateListMutation = useUpdateListMutation();
   const deleteListMutation = useDeleteListMutation();
@@ -110,7 +108,7 @@ export function useListItemActions({
 
       return { previousStatus };
     },
-    onError: (err, { itemId }, snapshot) => {
+    onError: (_error, { itemId }, snapshot) => {
       setListItems((prev) =>
         prev.map((item) =>
           item.id === itemId
@@ -123,10 +121,8 @@ export function useListItemActions({
             : item
         )
       );
-      setError(err.message || "Failed to update item status");
     },
     onSuccess: ({ itemId, nextStatus }) => {
-      setError(null);
       const previous = (
         listItems.find((i) => i.id === itemId)?.context_status ??
         ItemStatus.PENDING
@@ -167,7 +163,7 @@ export function useListItemActions({
 
       return { previousMemberRatings, previousMemberRatingCount };
     },
-    onError: (err, { itemId }, snapshot) => {
+    onError: (_error, { itemId }, snapshot) => {
       const targetId = Number(itemId);
       setListItems((prev) =>
         prev.map((prevItem) =>
@@ -186,7 +182,6 @@ export function useListItemActions({
             : prevItem
         )
       );
-      setError(err.message || "Failed to rate item");
     },
   });
 
@@ -215,9 +210,9 @@ export function useListItemActions({
     setActionLoading(true);
     try {
       await deleteListMutation.mutateAsync(listId);
-    } catch (err) {
+    } catch {
+      // The mutation reports the failure.
       setActionLoading(false);
-      setError(err instanceof Error ? err.message : "Failed to delete list");
     }
   };
 
@@ -230,8 +225,8 @@ export function useListItemActions({
       if (itemToDelete) {
         onItemDeleted?.(itemToDelete);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete item");
+    } catch {
+      // The mutation reports the failure.
     } finally {
       setActionLoading(false);
     }
@@ -268,7 +263,6 @@ export function useListItemActions({
       updateListMutation.isPending ||
       deleteListMutation.isPending ||
       deleteListItemMutation.isPending,
-    error,
     handleUpdateList,
     handleDeleteList,
     handleDeleteItem,

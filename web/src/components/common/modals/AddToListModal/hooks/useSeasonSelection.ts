@@ -6,7 +6,6 @@ interface UseSeasonSelectionReturn {
   toggleSeason: (seasonNumber: number) => void;
   selectAllSeasons: () => void;
   deselectAllSeasons: () => void;
-  resetSelection: () => void;
 }
 
 export function useSeasonSelection(tvShowSeasons?: TVSeason[]): UseSeasonSelectionReturn {
@@ -34,15 +33,10 @@ export function useSeasonSelection(tvShowSeasons?: TVSeason[]): UseSeasonSelecti
     setSelectedSeasons(new Set());
   }, []);
 
-  const resetSelection = useCallback(() => {
-    setSelectedSeasons(new Set());
-  }, []);
-
   return {
     selectedSeasons,
     toggleSeason,
     selectAllSeasons,
-    deselectAllSeasons,
-    resetSelection
+    deselectAllSeasons
   };
 }

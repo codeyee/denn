@@ -1,5 +1,4 @@
 
-import { motion } from "motion/react";
 import { Tv } from "lucide-react";
 import { ResponsiveMedia } from "@/components/common/media/ResponsiveMedia";
 import { TVEpisode } from "@/lib/types";
@@ -19,12 +18,10 @@ export function EpisodeCard({ episode, className = "", onOpenGallery, isArtworkB
   const duration = episode.duration_minutes ? `${episode.duration_minutes} min` : "";
 
   const card = (
-    <motion.div
+    <div
       key={episode.id}
       className={`w-full ${className}`}
       style={{ aspectRatio: "16 / 9" }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3, ease: "easeInOut" }}
     >
       <div className="relative overflow-hidden rounded-2xl h-full bg-transparent backdrop-blur-lg p-0! border-none!">
         {imageUrl ? (
@@ -83,7 +80,7 @@ export function EpisodeCard({ episode, className = "", onOpenGallery, isArtworkB
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 
   if (!imageUrl || !onOpenGallery) return card;

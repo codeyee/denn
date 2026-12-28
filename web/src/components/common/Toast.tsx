@@ -14,8 +14,6 @@ export interface Toast {
 
 interface ToastContextType {
   showToast: (message: string, type?: ToastType, duration?: number) => void;
-  toasts: Toast[];
-  removeToast: (id: string) => void;
 }
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
@@ -61,7 +59,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <ToastContext.Provider value={{ showToast, toasts, removeToast }}>
+    <ToastContext.Provider value={{ showToast }}>
       {children}
       {mounted &&
         createPortal(

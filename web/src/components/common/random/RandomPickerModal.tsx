@@ -4,6 +4,8 @@ import { RandomPicker, type RandomPickerProps } from "./RandomPicker";
 interface RandomPickerModalProps extends RandomPickerProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
 }
 
 export function RandomPickerModal({
@@ -22,10 +24,7 @@ export function RandomPickerModal({
       <Modal.Header title={title} description={description} />
       <Modal.Content className="min-w-0">
         <RandomPicker
-          title={title}
-          description={description}
           {...pickerProps}
-          showHeading={false}
           className="rounded-none border-0 bg-transparent p-0"
         />
       </Modal.Content>

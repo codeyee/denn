@@ -5,7 +5,6 @@ interface StarRatingProps {
   value: number | null;
   onChange?: (value: number) => void;
   maxStars?: number;
-  readonly?: boolean;
   size?: number;
 }
 
@@ -13,7 +12,6 @@ export function StarRating({
   value,
   onChange,
   maxStars = 5,
-  readonly = false,
   size = 24,
 }: StarRatingProps) {
   const getStarState = (starIndex: number) => {
@@ -61,7 +59,7 @@ export function StarRating({
             </div>
           );
         })}
-        {!readonly && onChange ? (
+        {onChange ? (
           <input
             type="range"
             aria-label="Rating"
@@ -77,13 +75,11 @@ export function StarRating({
           />
         ) : null}
       </div>
-      {!readonly && (
-        <span className="ml-2 text-white/60 font-sans text-md">
-          {value
-            ? `${Number.isInteger(value) ? value : value.toFixed(1)} / ${maxStars}`
-            : "Select a rating"}
-        </span>
-      )}
+      <span className="ml-2 text-white/60 font-sans text-md">
+        {value
+          ? `${Number.isInteger(value) ? value : value.toFixed(1)} / ${maxStars}`
+          : "Select a rating"}
+      </span>
     </div>
   );
 }

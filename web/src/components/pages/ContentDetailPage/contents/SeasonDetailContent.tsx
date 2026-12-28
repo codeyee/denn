@@ -13,6 +13,7 @@ import { PlatformsDisplay } from "../platforms/PlatformsDisplay";
 import { RatingsSection } from "../components/RatingsSection";
 import { ModerationRevealButton } from "@/components/common/media/ModerationRevealButton";
 import { useModerationArtworkReveal } from "@/components/common/media/useModerationArtworkReveal";
+import { DetailRow } from "../components/DetailRow";
 
 interface SeasonDetailContentProps {
   season: TVSeasonDetail;
@@ -97,20 +98,10 @@ export function SeasonDetailContent({
 
             <div className="space-y-2">
               {releaseDate && (
-                <div>
-                  <span className="text-white/60 font-bold">Release Date:</span>
-                  <span className="text-white ml-2 font-sans">
-                    {releaseDate}
-                  </span>
-                </div>
+                <DetailRow label="Release Date:">{releaseDate}</DetailRow>
               )}
               {season.number_of_episodes !== undefined && (
-                <div>
-                  <span className="text-white/60 font-bold">Episodes:</span>
-                  <span className="text-white ml-2 font-sans">
-                    {season.number_of_episodes}
-                  </span>
-                </div>
+                <DetailRow label="Episodes:">{season.number_of_episodes}</DetailRow>
               )}
             </div>
           </div>

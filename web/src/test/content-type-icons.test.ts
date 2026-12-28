@@ -12,11 +12,10 @@ import { describe, expect, it } from "vitest";
 import {
   getContentTypeIcon,
   getContentTypeLabel,
-} from "@/lib/icons/contentTypeIcons";
+} from "@/lib/contentTypes";
 import {
   CONTENT_TYPE_DEFINITIONS,
   DISCOVERY_CONTENT_TYPES,
-  getContentTypePluralLabel,
 } from "@/lib/contentTypes";
 import { ContentType } from "@/lib/types";
 
@@ -50,6 +49,5 @@ describe("content type icons", () => {
         (type) => CONTENT_TYPE_DEFINITIONS[type].pluralLabel,
       ),
     ).toEqual(["Movies", "TV Shows", "Games", "Music", "Books"]);
-    expect(getContentTypePluralLabel(ContentType.ALBUM)).toBe("Music");
   });
 });

@@ -6,7 +6,6 @@ interface UseViewerStateOptions {
   pageItems: ListItem[];
   pageMetadata: PaginationMetadata | null;
   groupBy: GroupByField | null;
-  isReorderMode: boolean;
 }
 
 interface UseViewerStateReturn {
@@ -16,7 +15,6 @@ interface UseViewerStateReturn {
   setHighlightedItemId: (id: number | null) => void;
   displayItems: ListItem[];
   groupedItems: GroupedItems<ListItem>[] | null;
-  isViewerLoading: boolean;
 }
 
 /**
@@ -95,18 +93,17 @@ export function useViewerState({
   pageItems,
   pageMetadata,
   groupBy,
-  isReorderMode,
 }: UseViewerStateOptions): UseViewerStateReturn {
   const [viewMode, setViewMode] = useState<"list" | "gallery">("list");
   const [highlightedItemId, setHighlightedItemId] = useState<number | null>(null);
 
   const groupedItems = useMemo<GroupedItems<ListItem>[] | null>(() => {
-    if (!groupBy || isReorderMode) return null;
+    if (!groupBy) return null;
     return buildGroupedItems(pageItems, pageMetadata, groupBy);
-  }, [pageItems, pageMetadata, groupBy, isReorderMode]);
+  }, [pageItems, pageMetadata, groupBy]);
 
   useEffect(() => {
-    if (!highlightedItemId || isReorderMode) return;
+    if (!highlightedItemId) return;
     const scrollTimer = window.setTimeout(() => {
       const target = document.querySelector<HTMLElement>(
         `[data-list-item-id="${highlightedItemId}"]`,
@@ -120,7 +117,7 @@ export function useViewerState({
       window.clearTimeout(scrollTimer);
       window.clearTimeout(clearTimer);
     };
-  }, [highlightedItemId, isReorderMode, viewMode]);
+  }, [highlightedItemId, viewMode]);
 
   return {
     viewMode,
@@ -129,6 +126,5 @@ export function useViewerState({
     setHighlightedItemId,
     displayItems: pageItems,
     groupedItems,
-    isViewerLoading: false,
   };
 }

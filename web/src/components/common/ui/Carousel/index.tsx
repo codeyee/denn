@@ -9,7 +9,6 @@ interface CarouselProps {
   titleIcon?: LucideIcon;
   titleAction?: React.ReactNode;
   className?: string;
-  itemsPerView?: number;
   gap?: number;
   targetCardWidth?: number;
   disableNavigation?: boolean;
@@ -21,7 +20,6 @@ export function Carousel({
   titleIcon,
   titleAction,
   className = "",
-  itemsPerView,
   gap = 16,
   targetCardWidth = 250,
   disableNavigation = false,
@@ -33,7 +31,6 @@ export function Carousel({
   const scroll = useCarouselScroll({
     containerRef,
     totalItems: items.length,
-    itemsPerView,
     targetCardWidth,
     gap,
   });

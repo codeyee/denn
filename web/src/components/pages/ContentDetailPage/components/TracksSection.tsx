@@ -26,7 +26,7 @@ export function TracksSection({ detailData, contentItem }: TracksSectionProps) {
   return (
     <div className="layout-content mt-8">
       <h2 className="text-2xl font-bold text-white mb-6">Tracks</h2>
-      <VerticalList spacing="md">
+      <VerticalList>
         {album.tracks.map((track) => (
           <TrackListItem
             key={track.id}

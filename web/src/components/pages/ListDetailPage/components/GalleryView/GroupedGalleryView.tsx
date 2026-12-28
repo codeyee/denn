@@ -1,19 +1,13 @@
-import { ListItem, UserListDetail } from "@/lib/types";
+import { ListItem } from "@/lib/types";
+import type { ListViewActionProps } from "../listViewActions";
 import { GroupedItems } from "@/lib/types/listView";
 import { ListItemCard } from "../../../../common/cards/ListItemCard";
 
-interface GroupedGalleryViewProps {
+interface GroupedGalleryViewProps extends ListViewActionProps {
   groups: GroupedItems<ListItem>[];
-  highlightedItemId: number | null;
-  list: UserListDetail;
-  currentUserId?: number;
-  onToggleStatus: (itemId: number, currentStatus: string) => void;
-  onDelete: (itemId: number) => void;
-  onRate: (item: ListItem) => void;
-  shouldInviteToRate: (item: ListItem) => boolean;
 }
 
-function GroupGalleryBlock({
+export function GroupedGalleryView({
   groups,
   highlightedItemId,
   list,
@@ -36,7 +30,7 @@ function GroupGalleryBlock({
 
           {group.subGroups ? (
             <div className="pl-4">
-              <GroupGalleryBlock
+              <GroupedGalleryView
                 groups={group.subGroups}
                 highlightedItemId={highlightedItemId}
                 list={list}
@@ -76,8 +70,4 @@ function GroupGalleryBlock({
       ))}
     </div>
   );
-}
-
-export function GroupedGalleryView(props: GroupedGalleryViewProps) {
-  return <GroupGalleryBlock {...props} />;
 }

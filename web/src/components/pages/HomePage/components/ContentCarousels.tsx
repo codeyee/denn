@@ -161,21 +161,13 @@ function ListsCarousel({
     return null;
   }
 
-  const handleCreateList = async (
-    name: string,
-    description?: string,
-    listType?: ListType,
-  ) => {
-    await createList(name, description, listType);
-  };
-
   return (
     <Carousel title="Your Lists" className="mb-4 md:mb-8">
       {[
         ...lists.map((list) => <ListCard key={`list-${list.id}`} list={list} />),
         <CreateListCard
           key="create-list"
-          onCreateList={handleCreateList}
+          onCreateList={createList}
           isLoading={isLoading}
         />,
       ]}

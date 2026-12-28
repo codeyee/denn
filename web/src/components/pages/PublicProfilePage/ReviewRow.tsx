@@ -8,7 +8,7 @@ import { useModerationArtworkBlur } from "@/components/common/providers/Moderati
 import {
   getContentTypeIcon,
   getContentTypeLabel,
-} from "@/lib/icons/contentTypeIcons";
+} from "@/lib/contentTypes";
 import type { PublicRatingItem } from "@/lib/types";
 import { formatProfileDate } from "./utils";
 

@@ -2,13 +2,13 @@
 import {
   useMemo,
   useCallback,
-  useState,
-  type MouseEvent,
 } from "react";
 import { Link } from "@tanstack/react-router";
 import { Card } from "../Card";
+import { OpeningDetailsOverlay } from "../OpeningDetailsOverlay";
+import { useDetailNavigation } from "../useDetailNavigation";
 import { ListItem, UserListDetail } from "@/lib/types";
-import { getContentTypeIcon } from "@/lib/icons/contentTypeIcons";
+import { getContentTypeIcon } from "@/lib/contentTypes";
 import { StatusBadge } from "@/components/common/ui/StatusBadge";
 import { RatingBadge } from "@/components/common/ui/RatingBadge";
 import { usePrefetchContentDetail } from "@/lib/api/queries/usePrefetchContentDetail";
@@ -32,7 +32,6 @@ interface ListItemCardProps {
   onRateClick?: () => void;
   showRatingInvitation?: boolean;
   className?: string;
-  disableHover?: boolean;
 }
 
 export function ListItemCard({
@@ -44,10 +43,8 @@ export function ListItemCard({
   onRateClick,
   showRatingInvitation = false,
   className,
-  disableHover = false,
 }: ListItemCardProps) {
   const contentItem = item.content_item;
-  const [isNavigating, setIsNavigating] = useState(false);
   const sourceData = contentItem.source_data;
   const imageUrl = sourceData?.image_url;
   const artwork = usePresentedArtwork(contentItem, contentItem.moderation);
@@ -74,25 +71,7 @@ export function ListItemCard({
     prefetchContentDetail(contentItem.id);
   }, [contentItem.id, prefetchContentDetail]);
   const hoverPrefetchHandlers = useHoverPrefetch(handlePrefetch);
-  const handleNavigation = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>) => {
-      if (
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return;
-      }
-      if (isNavigating) {
-        event.preventDefault();
-        return;
-      }
-      setIsNavigating(true);
-    },
-    [isNavigating],
-  );
+  const { isNavigating, handleNavigation } = useDetailNavigation();
 
   return (
     <div
@@ -117,7 +96,6 @@ export function ListItemCard({
         isEmpty={!imageUrl}
         isArtworkBlurred={artwork.isBlurred}
         className="h-full"
-        disableHover={disableHover}
         hoverContent={
           <div className="relative z-20">
             <ListItemCardHover
@@ -185,14 +163,7 @@ export function ListItemCard({
         </Card.Footer>
       </Card>
       <ListItemCardRevealControl artwork={artwork} />
-      {isNavigating && (
-        <div
-          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-xl bg-black/55 text-sm font-medium text-white"
-          role="status"
-        >
-          Opening details…
-        </div>
-      )}
+      {isNavigating && <OpeningDetailsOverlay />}
     </div>
   );
 }

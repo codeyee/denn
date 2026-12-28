@@ -45,7 +45,7 @@ export function ProfileBannerPicker({
         cover image. Clearing this returns the banner to the random fallback.
       </p>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger>
           <Button
             type="button"
             variant="outline"

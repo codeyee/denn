@@ -1,15 +1,9 @@
-import { ListItem, UserListDetail } from "@/lib/types";
+import { ListItem } from "@/lib/types";
+import type { ListViewActionProps } from "../listViewActions";
 import { ListItemCard } from "../../../../common/cards/ListItemCard";
 
-interface FlatGalleryViewProps {
+interface FlatGalleryViewProps extends ListViewActionProps {
   items: ListItem[];
-  highlightedItemId: number | null;
-  list: UserListDetail;
-  currentUserId?: number;
-  onToggleStatus: (itemId: number, currentStatus: string) => void;
-  onDelete: (itemId: number) => void;
-  onRate: (item: ListItem) => void;
-  shouldInviteToRate: (item: ListItem) => boolean;
 }
 
 export function FlatGalleryView({

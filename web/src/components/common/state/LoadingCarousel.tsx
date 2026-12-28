@@ -5,12 +5,10 @@ import type { ContentType } from "@/lib/types";
 
 interface LoadingCarouselProps {
   contentType: ContentType;
-  count?: number;
 }
 
 export function LoadingCarousel({
   contentType,
-  count = 10,
 }: LoadingCarouselProps) {
   const definition = CONTENT_TYPE_DEFINITIONS[contentType];
 
@@ -21,7 +19,7 @@ export function LoadingCarousel({
       disableNavigation
       className="mb-4 md:mb-8"
     >
-      {Array.from({ length: count }).map((_, index) => (
+      {Array.from({ length: 10 }).map((_, index) => (
         <PlaceholderCard
           key={`${definition.slug}-placeholder-${index}`}
           index={index}

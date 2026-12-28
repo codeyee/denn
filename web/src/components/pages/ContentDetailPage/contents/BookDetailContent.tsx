@@ -2,6 +2,7 @@
 import { BookDetail } from "@/lib/types";
 import { formatReleaseDate } from "@/lib/utils/dateUtils";
 import { formatAuthors } from "@/lib/utils/authorUtils";
+import { DetailRow } from "../components/DetailRow";
 
 interface BookDetailContentProps {
   book: BookDetail;
@@ -20,22 +21,13 @@ export function BookDetailContent({ book }: BookDetailContentProps) {
 
           <div className="mt-6 space-y-2">
               {book.authors && book.authors.length > 0 && (
-                <div>
-                  <span className="text-white/60 font-bold">Authors:</span>
-                  <span className="text-white ml-2 font-sans">{formatAuthors(book.authors)}</span>
-                </div>
+                <DetailRow label="Authors:">{formatAuthors(book.authors)}</DetailRow>
               )}
               {releaseDate && (
-                <div>
-                  <span className="text-white/60 font-bold">Release Date:</span>
-                  <span className="text-white ml-2 font-sans">{releaseDate}</span>
-                </div>
+                <DetailRow label="Release Date:">{releaseDate}</DetailRow>
               )}
               {book.pages !== undefined && (
-                <div>
-                  <span className="text-white/60 font-bold">Pages:</span>
-                  <span className="text-white ml-2 font-sans">{book.pages}</span>
-                </div>
+                <DetailRow label="Pages:">{book.pages}</DetailRow>
               )}
           </div>
         </div>

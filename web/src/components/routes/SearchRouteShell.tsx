@@ -9,7 +9,7 @@ import { useDebouncedSearch } from "@/hooks/useDebouncedSearch";
 import type { SessionSnapshot } from "@/server/session";
 import type { MultiSearchResponse } from "@/lib/types";
 
-// AuthSessionBootstrap is mounted globally in app/layout.tsx; this shell only
+// AuthSessionBootstrap is mounted globally in routes/__root.tsx; this shell only
 // needs the SSR session snapshot for initial-render branching.
 
 interface SearchRouteShellProps {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { getContentTypeIcon } from "@/lib/icons/contentTypeIcons";
+import { getContentTypeIcon } from "@/lib/contentTypes";
 import {
   ROLL_STEP_MS,
   getRollStopIndex,

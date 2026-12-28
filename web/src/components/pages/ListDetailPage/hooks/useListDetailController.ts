@@ -31,7 +31,6 @@ export function useListDetailController({
     pageItems: data.pageItems,
     pageMetadata: data.pageMetadata,
     groupBy: query.groupBy,
-    isReorderMode: false,
   });
   const search = useListNavigationSearch({
     pageItems: data.pageItems,

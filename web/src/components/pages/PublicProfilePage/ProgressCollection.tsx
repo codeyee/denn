@@ -1,15 +1,16 @@
 import { ContentCard } from "@/components/common/cards/ContentCard";
 import type { PublicProgressItem } from "@/lib/types";
 import { ProfileCardIndicators } from "./ProfileIndicators";
+import {
+  PROFILE_CONTENT_GRID_CLASS,
+  ProfileCardMetadata,
+} from "./ProfileCardMetadata";
 import { ProgressList, progressLabel } from "./ProgressList";
 import {
   formatProfileDate,
   getProfileContentAttribution,
   profileContentCardItem,
 } from "./utils";
-
-const PROFILE_CONTENT_GRID_CLASS =
-  "grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6";
 
 export function ProgressCollection({
   items,
@@ -52,24 +53,13 @@ function ProgressGrid({ items }: { items: PublicProgressItem[] }) {
             ) : null
           }
           metadataSlot={
-            <div className="flex min-w-0 flex-col gap-1.5">
-              {getContentAttribution(item) ? (
-                <div className="line-clamp-2">
-                  {getContentAttribution(item)}
-                </div>
-              ) : null}
-              <div>
-                {progressLabel(item.status)} ·{" "}
-                {formatProfileDate(item.updated_at)}
-              </div>
-            </div>
+            <ProfileCardMetadata
+              attribution={getProfileContentAttribution(item.content)}
+              date={`${progressLabel(item.status)} · ${formatProfileDate(item.updated_at)}`}
+            />
           }
         />
       ))}
     </div>
   );
-}
-
-function getContentAttribution(item: PublicProgressItem): string {
-  return getProfileContentAttribution(item.content);
 }

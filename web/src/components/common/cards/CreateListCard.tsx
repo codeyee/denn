@@ -14,19 +14,11 @@ interface CreateListCardProps {
 export function CreateListCard({ onCreateList, isLoading }: CreateListCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleClick = () => {
-    setIsModalOpen(true);
-  };
-
-  const handleCreateList = async (name: string, description?: string, listType?: ListType) => {
-    await onCreateList(name, description, listType);
-  };
-
   return (
     <>
       <div className="w-full" style={{ aspectRatio: CARD_ASPECT_RATIO }}>
         <button
-          onClick={handleClick}
+          onClick={() => setIsModalOpen(true)}
           disabled={isLoading}
           className="relative overflow-hidden rounded-2xl h-full w-full backdrop-blur-lg border-4 border-dashed border-gray-600 hover:border-gray-500 transition-all cursor-pointer group disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -42,7 +34,7 @@ export function CreateListCard({ onCreateList, isLoading }: CreateListCardProps)
       <CreateListModal
         isOpen={isModalOpen}
         onOpenChange={setIsModalOpen}
-        onCreateList={handleCreateList}
+        onCreateList={onCreateList}
         isLoading={isLoading}
       />
     </>

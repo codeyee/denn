@@ -49,8 +49,7 @@ export function useListOperations({
     const { showToast } = useToast();
     const createListMutation = useCreateListMutation();
 
-    // T7: shared add-to-list mutation. We let the mutation surface the
-    // error toast and keep `setError` for the modal-local state.
+    // The mutation shows the error toast; `setError` keeps the modal-local state.
     const addToListMutation = useAddContentToListMutation({
         onError: (err) => {
             setError(err.message || "Failed to update list");
@@ -79,8 +78,6 @@ export function useListOperations({
 
             await refreshLists();
             showToast("List created and item added", "success");
-
-            // We don't close the modal anymore, just refresh
         } catch (err) {
             console.error("Error creating new list:", err);
             const msg =
@@ -104,7 +101,6 @@ export function useListOperations({
                 error: string;
             }> = [];
 
-            // Filter out seasons that are already in the list
             const seasonsToAdd = existingSeasonsInList
                 ? seasonNumbers.filter((s) => !existingSeasonsInList.has(s))
                 : seasonNumbers;
@@ -214,12 +210,6 @@ export function useListOperations({
                 } else {
                     // Remove from list
                     if (addMode === "seasons") {
-                        // For seasons, we might need more complex logic to remove specific seasons
-                        // For now, let's assume we don't support removing seasons via this bulk toggle yet
-                        // or we need to find the items for the selected seasons.
-                        // Given the complexity, maybe we just show a message or handle it if we have the IDs.
-                        // But the prompt focuses on "Add to List" modal redesign.
-                        // Let's assume for 'show' mode it works.
                         showToast(
                             "Removing seasons is not supported in this view yet",
                             "info"
@@ -239,36 +229,11 @@ export function useListOperations({
             } catch (err: unknown) {
                 console.error("Error updating list:", err);
 
-                interface ApiError {
-                    message: string;
-                    response?: {
-                        data?: {
-                            error?: string;
-                            existing_item?: {
-                                added_at: string;
-                            };
-                        };
-                    };
-                }
-
-                const apiError = err as ApiError;
                 const errorMessage =
-                    apiError.message || "Failed to update list";
+                    (err as { message?: string }).message ||
+                    "Failed to update list";
 
                 if (
-                    apiError.response?.data?.error === "DUPLICATE_ITEM" &&
-                    apiError.response.data.existing_item
-                ) {
-                    const existing = apiError.response.data.existing_item;
-                    const addedDate = new Date(
-                        existing.added_at
-                    ).toLocaleDateString();
-                    showToast(
-                        `This item is already in this list (added ${addedDate})`,
-                        "info"
-                    );
-                    await refreshLists();
-                } else if (
                     errorMessage.toLowerCase().includes("already") ||
                     errorMessage.toLowerCase().includes("duplicate")
                 ) {

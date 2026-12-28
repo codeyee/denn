@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { ContentType, SourceApi } from "@/lib/types";
+import { ContentType, SourceApi, type BrowseType } from "@/lib/types";
 
 export interface ContentTypeDefinition {
   type: ContentType;
@@ -166,10 +166,14 @@ export function getContentTypeLabel(type: string | ContentType): string {
   return getContentTypeDefinition(type)?.label ?? String(type);
 }
 
-export function getContentTypePluralLabel(
-  type: string | ContentType,
-): string {
-  return getContentTypeDefinition(type)?.pluralLabel ?? String(type);
+export function getBrowseContentType(type: BrowseType) {
+  switch (type) {
+    case "movies": return ContentType.MOVIE;
+    case "tv-shows": return ContentType.TV_SHOW;
+    case "games": return ContentType.GAME;
+    case "music": return ContentType.ALBUM;
+    case "books": return ContentType.BOOK;
+  }
 }
 
 export function getSourceApi(type: string | ContentType): SourceApi {

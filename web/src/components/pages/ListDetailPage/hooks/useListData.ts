@@ -41,9 +41,7 @@ interface UseListDataReturn {
   setFullItems: React.Dispatch<React.SetStateAction<ListItem[] | null>>;
   setTotalItemCount: React.Dispatch<React.SetStateAction<number>>;
   setStats: React.Dispatch<React.SetStateAction<ListStatsResponse | null>>;
-  refetchMetadata: () => Promise<void>;
   refetchCurrentPage: () => Promise<void>;
-  refetchStats: () => Promise<void>;
   ensureFullItems: () => Promise<ListItem[]>;
 }
 
@@ -147,14 +145,6 @@ export function useListData({
     [pageKey, qc],
   );
 
-  const refetchMetadata = useCallback(async () => {
-    await metadata.refetch();
-  }, [metadata]);
-
-  const refetchStats = useCallback(async () => {
-    await stats.refetch();
-  }, [stats]);
-
   const refetchCurrentPage = useCallback(async () => {
     await items.refetch();
   }, [items]);
@@ -185,9 +175,7 @@ export function useListData({
     setFullItems,
     setTotalItemCount,
     setStats,
-    refetchMetadata,
     refetchCurrentPage,
-    refetchStats,
     ensureFullItems,
   };
 }

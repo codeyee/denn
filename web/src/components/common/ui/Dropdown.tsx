@@ -104,43 +104,21 @@ function DropdownMenu({ children }: { children: React.ReactNode }) {
   )
 }
 
-function DropdownMenuTrigger({
-  children,
-  className,
-  asChild,
-  ...props
-}: React.ComponentProps<"button"> & {
-  asChild?: boolean
-}) {
+function DropdownMenuTrigger({ children }: { children: React.ReactElement }) {
   const context = React.useContext(DropdownMenuContext)
   if (!context) throw new Error("DropdownMenuTrigger must be used within DropdownMenu")
 
   const { open, setOpen, triggerRef } = context
 
-  if (asChild && React.isValidElement(children)) {
-    return (
-      <Slot
-        ref={triggerRef}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        onClick={() => setOpen(!open)}
-      >
-        {children}
-      </Slot>
-    )
-  }
-
   return (
-    <button
+    <Slot
       ref={triggerRef}
-      onClick={() => setOpen(!open)}
-      className={cn("outline-none", className)}
       aria-expanded={open}
       aria-haspopup="menu"
-      {...props}
+      onClick={() => setOpen(!open)}
     >
       {children}
-    </button>
+    </Slot>
   )
 }
 
@@ -169,22 +147,17 @@ function DropdownMenuItem({
   children,
   className,
   onClick,
-  onSelect,
   onKeyDown,
   ...props
 }: React.ComponentProps<"div"> & {
   onClick?: () => void
-  onSelect?: () => void
 }) {
   const context = React.useContext(DropdownMenuContext)
   
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation()
     onClick?.()
-    onSelect?.()
-    if (!onSelect) {
-      context?.setOpen(false)
-    }
+    context?.setOpen(false)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -203,10 +176,7 @@ function DropdownMenuItem({
       return
     }
     onClick?.()
-    onSelect?.()
-    if (!onSelect) {
-      context?.setOpen(false)
-    }
+    context?.setOpen(false)
   }
 
   return (
