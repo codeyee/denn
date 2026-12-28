@@ -25,6 +25,27 @@ from content.services.dynamic_collections import (
 from core.pagination import CustomPageNumberPagination
 
 
+def _collections_payload(user, lists_by_key, globally_enabled, enabled_by_key):
+    counts = collection_counts(user)
+    covers = collection_cover_images(user)
+    return {
+        "enabled": globally_enabled,
+        "collections": [
+            {
+                "key": definition.key,
+                "list_id": lists_by_key[definition.key].id,
+                "name": definition.name,
+                "group": definition.group,
+                "item_count": counts[definition.key],
+                "enabled": enabled_by_key[definition.key],
+                "random_enabled": definition.random_enabled,
+                "cover_images": covers[definition.key],
+            }
+            for definition in DYNAMIC_COLLECTIONS
+        ],
+    }
+
+
 class DynamicCollectionBaseView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -49,25 +70,9 @@ class DynamicCollectionListView(APIView):
     def get(self, request):
         lists_by_key = sync_dynamic_collections(request.user)
         globally_enabled, enabled_by_key = collection_settings(request.user)
-        counts = collection_counts(request.user)
-        covers = collection_cover_images(request.user)
-        payload = {
-            "enabled": globally_enabled,
-            "collections": [
-                {
-                    "key": definition.key,
-                    "list_id": lists_by_key[definition.key].id,
-                    "name": definition.name,
-                    "group": definition.group,
-                    "item_count": counts[definition.key],
-                    "enabled": enabled_by_key[definition.key],
-                    "random_enabled": definition.random_enabled,
-                    "cover_images": covers[definition.key],
-                }
-                for definition in DYNAMIC_COLLECTIONS
-            ],
-        }
-        return Response(payload)
+        return Response(
+            _collections_payload(request.user, lists_by_key, globally_enabled, enabled_by_key)
+        )
 
 
 class DynamicCollectionSettingsView(APIView):
@@ -93,25 +98,8 @@ class DynamicCollectionSettingsView(APIView):
             collection_changes=changes,
         )
         lists_by_key = sync_dynamic_collections(request.user)
-        counts = collection_counts(request.user)
-        covers = collection_cover_images(request.user)
         return Response(
-            {
-                "enabled": globally_enabled,
-                "collections": [
-                    {
-                        "key": definition.key,
-                        "list_id": lists_by_key[definition.key].id,
-                        "name": definition.name,
-                        "group": definition.group,
-                        "item_count": counts[definition.key],
-                        "enabled": enabled_by_key[definition.key],
-                        "random_enabled": definition.random_enabled,
-                        "cover_images": covers[definition.key],
-                    }
-                    for definition in DYNAMIC_COLLECTIONS
-                ],
-            }
+            _collections_payload(request.user, lists_by_key, globally_enabled, enabled_by_key)
         )
 
 

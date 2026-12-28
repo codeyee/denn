@@ -7,13 +7,13 @@ place. Output contains counts and ids only, never titles or payload contents.
 """
 from __future__ import annotations
 
-from argparse import ArgumentTypeError
 from collections import Counter
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from content.management.commands._cli import positive_int
 from content.models import ContentModerationJudgment
 from content.moderation.policy import PolicyThresholds, compose_policy
 from content.services.moderation_service import PROVIDER_RULE_MODELS, _map_decision
@@ -24,16 +24,6 @@ NOUL_KEYS = (
     "needs_review",
 )
 MAX_LISTED_IDS = 20
-
-
-def _positive_int(raw):
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        raise ArgumentTypeError("must be a positive integer")
-    if value <= 0:
-        raise ArgumentTypeError("must be a positive integer")
-    return value
 
 
 class Command(BaseCommand):
@@ -54,7 +44,7 @@ class Command(BaseCommand):
             action="store_true",
             help="Also recompose judgments already at the current policy revision.",
         )
-        parser.add_argument("--batch-size", type=_positive_int, default=500)
+        parser.add_argument("--batch-size", type=positive_int, default=500)
 
     def handle(self, *args, **options):
         apply = options["apply"]
