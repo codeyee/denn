@@ -64,5 +64,6 @@ def write_json_atomic(path: str, document: dict, *, prefix: str, **dump_options)
         try:
             os.unlink(tmp_path)
         except OSError:
+            # Best effort: the original error matters more than a leftover temp file.
             pass
         raise
