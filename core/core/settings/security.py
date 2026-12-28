@@ -1,7 +1,6 @@
 import os
 from .base import DEBUG, TESTING
 
-SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 
@@ -51,22 +50,3 @@ CSRF_TRUSTED_ORIGINS = [origin for origin in csrf_origins.split(',') if origin]
 # File upload settings
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5242880  # 5 MB
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5242880  # 5 MB
-
-# DRF Throttling classes
-# Applied globally via REST_FRAMEWORK settings in drf.py
-THROTTLE_RATES = {
-    # Anonymous users: 100 requests per day
-    'anon': '100/day',
-
-    # Authenticated users: 1000 requests per day
-    'user': '1000/day',
-
-    # Burst rate for sensitive endpoints (login, register, password reset)
-    'auth': '5/minute',
-
-    # Burst rate for password reset to prevent abuse
-    'password_reset': '3/hour',
-
-    # Rate limit for bulk operations
-    'bulk': '10/minute',
-}

@@ -11,7 +11,6 @@ read path (Sprint 7B) and the rehydration command (Sprint 7D).
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
 from typing import Any, Optional, Tuple
 
 from django.utils import timezone
@@ -50,17 +49,6 @@ def detail_for(content_item: ContentItem):
         return getattr(content_item, related)
     except Exception:
         return None
-
-
-def _ttl_for(content_type: str) -> timedelta:
-    logger.warning(
-        'local_content_store._ttl_for is deprecated; use compute_refresh_policy instead',
-        extra={'content_type': content_type},
-    )
-    return compute_refresh_policy(
-        ContentItem(content_type=content_type),
-        detail=None,
-    ).ttl
 
 
 def detail_is_fresh(content_item: ContentItem) -> bool:

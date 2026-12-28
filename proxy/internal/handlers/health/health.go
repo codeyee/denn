@@ -53,18 +53,6 @@ func (h *Handler) HealthCheck(c *gin.Context) {
 	})
 }
 
-// HealthCheck remains as a package-level convenience for callers that
-// don't want to wire the cache (e.g. very old startup paths). It reports
-// "noop" so monitoring still sees the degraded state explicitly.
-func HealthCheck(c *gin.Context) {
-	c.JSON(http.StatusOK, HealthResponse{
-		Service: "denn-proxy",
-		Status:  "pass",
-		Version: "1.0.0",
-		Cache:   CacheStatus{Mode: "noop", Reachable: false},
-	})
-}
-
 func probeCache(ctx context.Context, cache clients.Cache) CacheStatus {
 	if cache == nil {
 		return CacheStatus{Mode: "noop", Reachable: false}

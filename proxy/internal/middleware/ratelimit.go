@@ -28,18 +28,13 @@ const degradedLogSampleEvery = 100
 // Module-level so it survives across requests; access via atomic ops.
 var degradedFailures uint64
 
-// noOpCacheTypeName is the type name we expect for clients.NoOpCache; we
-// detect it at startup so operators get a single warning instead of one
-// per request via the fail-open header.
-const noOpCacheTypeName = "clients.NoOpCache"
-
 // WarnIfRateLimitCacheNoOp emits a one-shot warning if the cache passed to
 // the rate limiter is the no-op implementation. Call this from main after
 // wiring the cache.
 func WarnIfRateLimitCacheNoOp(cache clients.Cache) {
 	if _, ok := cache.(clients.NoOpCache); ok {
 		logging.L().Warn("ratelimit_cache_is_noop_throttling_disabled",
-			"cache_type", noOpCacheTypeName)
+			"cache_type", "clients.NoOpCache")
 	}
 }
 

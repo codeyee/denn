@@ -113,20 +113,14 @@ func NewClient(clientID, clientSecret string, cache clients.Cache, opts ...clien
 }
 
 // getAuthHeaders builds the per-request headers for normal Spotify Web API
-// calls. Token failures are no longer silently swallowed: instead we return
-// a synthetic Authorization that triggers a 401, forcing the BaseClient to
-// surface ErrProviderAuth on the next call. (The headers callback signature
-// is fixed by clients.WithHeaders, so this is the cleanest way to fail loud
-// without leaking nil maps.)
+// calls. On token failure it sends an invalid Authorization so Spotify always
+// responds with 401, which the service layer turns into ErrProviderAuth. (The
+// headers callback fixed by clients.WithHeaders cannot return an error.)
 func (c *Client) getAuthHeaders() map[string]string {
 	token, err := c.getOrRefreshToken()
 	if err != nil {
 		log.Printf("spotify: token unavailable, request will fail: %v", err)
 		return map[string]string{
-			// Send a deterministic invalid token so Spotify replies 401 and
-			// the service layer surfaces ErrProviderAuth instead of a vague
-			// 400. The previous empty-map behavior produced non-deterministic
-			// 400/401 responses that hid the real failure.
 			"Authorization": "Bearer invalid-token-after-oauth-failure",
 			"Content-Type":  "application/json",
 			"Accept":        "application/json",

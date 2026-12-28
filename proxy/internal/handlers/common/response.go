@@ -45,6 +45,17 @@ type PaginatedResponse struct {
 	Results  any                `json:"results"`
 }
 
+func RespondPaginated(c *gin.Context, page, totalPages, totalResults int, results any) {
+	c.JSON(http.StatusOK, PaginatedResponse{
+		Metadata: PaginationMetadata{
+			Page:         page,
+			TotalPages:   totalPages,
+			TotalResults: totalResults,
+		},
+		Results: results,
+	})
+}
+
 // RequestIDFromContext extracts the request ID set by the request-id
 // middleware. Returns an empty string when the middleware has not run
 // (which is the case in many tests).

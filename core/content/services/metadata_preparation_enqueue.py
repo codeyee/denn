@@ -52,9 +52,6 @@ def enqueue_metadata_preparation(content_item_ids: list[int]) -> int:
         last_id = cursor.last_admitted_content_item_id
         candidates.sort(key=lambda item_id: (item_id <= last_id if last_id else False, item_id))
         admitted = candidates[:slots]
-        if not admitted:
-            return 0
-
         now = timezone.now()
         ContentMetadataPreparationJob.objects.bulk_create([
             ContentMetadataPreparationJob(

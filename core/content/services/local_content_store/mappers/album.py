@@ -1,7 +1,7 @@
 """Map a normalized album payload onto AlbumDetail + Track + author rows."""
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from django.db import transaction
 
@@ -86,8 +86,6 @@ def upsert(
         replace_images(content_item, payload)
 
         Track.objects.filter(album_detail=album_detail).delete()
-        new_tracks: List[Track] = []
-        track_authors: List[Any] = []
         if isinstance(raw_tracks, list):
             for entry in raw_tracks:
                 if not isinstance(entry, dict):
@@ -105,4 +103,3 @@ def upsert(
                     explicit=clean_optional_bool(entry.get('explicit')),
                 )
                 _replace_track_authors(track, entry.get('authors'))
-                new_tracks.append(track)

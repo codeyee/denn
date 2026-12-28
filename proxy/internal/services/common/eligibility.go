@@ -33,50 +33,10 @@ func FilterEligibleSearchItems(items []models.SearchItem, now time.Time) []model
 	return filtered
 }
 
-func FilterEligibleMovies(items []models.Movie, now time.Time) []models.Movie {
-	filtered := items[:0]
-	for _, item := range items {
-		if IsGeneralReleaseEligible(item.ReleaseDate, now) {
-			filtered = append(filtered, item)
-		}
-	}
-	return filtered
-}
-
-func FilterEligibleTVShows(items []models.TVShow, now time.Time) []models.TVShow {
-	filtered := items[:0]
-	for _, item := range items {
-		if IsGeneralReleaseEligible(item.ReleaseDate, now) {
-			filtered = append(filtered, item)
-		}
-	}
-	return filtered
-}
-
 func FilterValidSeasonSummaries(items []models.Season, now time.Time) []models.Season {
 	filtered := items[:0]
 	for _, item := range items {
 		if IsValidSeasonContent(item, now) {
-			filtered = append(filtered, item)
-		}
-	}
-	return filtered
-}
-
-func FilterEligibleAlbums(items []models.Album, now time.Time) []models.Album {
-	filtered := items[:0]
-	for _, item := range items {
-		if IsGeneralReleaseEligible(item.ReleaseDate, now) {
-			filtered = append(filtered, item)
-		}
-	}
-	return filtered
-}
-
-func FilterEligibleBooks(items []models.Book, now time.Time) []models.Book {
-	filtered := items[:0]
-	for _, item := range items {
-		if IsGeneralReleaseEligible(item.ReleaseDate, now) {
 			filtered = append(filtered, item)
 		}
 	}

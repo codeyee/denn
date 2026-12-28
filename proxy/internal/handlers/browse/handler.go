@@ -151,9 +151,6 @@ func (h *Handler) Browse(c *gin.Context) {
 	}
 
 	country := strings.ToUpper(strings.TrimSpace(common.GetCountryFromHeader(c)))
-	if country == "" {
-		country = "US"
-	}
 	mode := sortMode
 	if query != "" {
 		mode = "search"
@@ -173,14 +170,14 @@ func (h *Handler) Browse(c *gin.Context) {
 		c.Header("X-Cache", "STALE")
 		c.Header("X-Content-Policy", "adult-exclude")
 		c.Data(http.StatusOK, "application/json", stale)
-		go h.refresh(cacheKey, staleKey, contentType, sortMode, query, page, country)
+		go h.refresh(cacheKey, staleKey, contentType, sortMode, query, page)
 		return
 	}
 
 	computeCtx, cancel := context.WithTimeout(ctx, browseTotalBudget)
 	defer cancel()
 	payload, computeErr := h.singleflight(computeCtx, cacheKey, func() ([]byte, error) {
-		return h.computeAndCache(computeCtx, cacheKey, staleKey, contentType, sortMode, query, page, country)
+		return h.computeAndCache(computeCtx, cacheKey, staleKey, contentType, sortMode, query, page)
 	})
 	if computeErr != nil {
 		payload = mustMarshal(BrowseResponse{
@@ -201,7 +198,6 @@ func (h *Handler) computeAndCache(
 	ctx context.Context,
 	cacheKey, staleKey, contentType, sortMode, query string,
 	page int,
-	country string,
 ) ([]byte, error) {
 	result, err := h.fetch(ctx, contentType, sortMode, query, page)
 	response := BrowseResponse{
@@ -233,15 +229,14 @@ func (h *Handler) computeAndCache(
 	defer cancel()
 	_ = h.cache.Set(cacheCtx, cacheKey, payload, BrowseCacheTTL)
 	_ = h.cache.Set(cacheCtx, staleKey, payload, BrowseStaleTTL)
-	_ = country
 	return payload, nil
 }
 
-func (h *Handler) refresh(cacheKey, staleKey, contentType, sortMode, query string, page int, country string) {
+func (h *Handler) refresh(cacheKey, staleKey, contentType, sortMode, query string, page int) {
 	ctx, cancel := context.WithTimeout(context.Background(), browseTotalBudget)
 	defer cancel()
 	_, _ = h.singleflight(ctx, cacheKey, func() ([]byte, error) {
-		return h.computeAndCache(ctx, cacheKey, staleKey, contentType, sortMode, query, page, country)
+		return h.computeAndCache(ctx, cacheKey, staleKey, contentType, sortMode, query, page)
 	})
 }
 
@@ -418,10 +413,9 @@ func parseType(raw string) (string, error) {
 
 func parseSort(raw string) (string, error) {
 	switch value := strings.ToLower(strings.TrimSpace(raw)); value {
-	case "", "popular", "recent":
-		if value == "" {
-			return "popular", nil
-		}
+	case "":
+		return "popular", nil
+	case "popular", "recent":
 		return value, nil
 	default:
 		return "", fmt.Errorf("invalid sort: %s", raw)
@@ -472,10 +466,8 @@ func browseErrorCode(err error) string {
 
 func stringPtr(value string) *string { return &value }
 
+// mustMarshal ignores the error: BrowseResponse holds only strings and numbers.
 func mustMarshal(value BrowseResponse) []byte {
-	payload, err := json.Marshal(value)
-	if err != nil {
-		return []byte(`{"type":"unknown","mode":"popular","status":"degraded","results":[],"metadata":{"page":1,"total_results":0,"total_pages":0},"error":"BROWSE_UNAVAILABLE"}`)
-	}
+	payload, _ := json.Marshal(value)
 	return payload
 }

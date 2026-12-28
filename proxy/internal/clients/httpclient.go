@@ -133,10 +133,6 @@ func NewBaseClient(baseURL string, opts ...ClientOption) *BaseClient {
 	return c
 }
 
-func (c *BaseClient) APIName() string {
-	return c.apiName
-}
-
 func (c *BaseClient) buildURL(endpoint string) string {
 	return c.baseURL + "/" + strings.TrimLeft(endpoint, "/")
 }
@@ -299,21 +295,10 @@ func (c *BaseClient) Request(ctx context.Context, method, endpoint string, param
 	// distinguish "we gave up after 6 tries with rate limits" from "the
 	// upstream blew up once". errors.Is(err, ErrUpstreamExhausted) and
 	// errors.Is(err, ErrRateLimit) both succeed against this wrapped value.
-	switch {
-	case lastClassified != nil:
-		if err != nil {
-			return nil, fmt.Errorf("%w: %w: %w", ErrUpstreamExhausted, lastClassified, err)
-		}
-		return nil, fmt.Errorf("%w: %w", ErrUpstreamExhausted, lastClassified)
-	case err != nil:
-		var urlErr *url.Error
-		if errors.As(err, &urlErr) && urlErr.Timeout() {
-			return nil, fmt.Errorf("%w: %w", ErrTimeout, err)
-		}
-		return nil, fmt.Errorf("%w: %w: %w", ErrUpstreamExhausted, ErrConnection, err)
-	default:
-		return nil, fmt.Errorf("%w: %w", ErrUpstreamExhausted, ErrConnection)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w: %w", ErrUpstreamExhausted, lastClassified, err)
 	}
+	return nil, fmt.Errorf("%w: %w", ErrUpstreamExhausted, lastClassified)
 }
 
 func (c *BaseClient) circuitError() error {
@@ -360,9 +345,6 @@ func (c *BaseClient) circuitState() string {
 // generally want the same handling (502/504 with a visible reason) regardless
 // of which side cancelled.
 func classifyContextErr(err error) error {
-	if err == nil {
-		return nil
-	}
 	return fmt.Errorf("%w: %w", ErrTimeout, err)
 }
 
@@ -396,16 +378,4 @@ func parseRetryAfter(value string, maxBackoff time.Duration) time.Duration {
 
 func (c *BaseClient) Get(ctx context.Context, endpoint string, params url.Values) (*Response, error) {
 	return c.Request(ctx, http.MethodGet, endpoint, params, nil)
-}
-
-func (c *BaseClient) Post(ctx context.Context, endpoint string, body any, params url.Values) (*Response, error) {
-	return c.Request(ctx, http.MethodPost, endpoint, params, body)
-}
-
-func (c *BaseClient) Put(ctx context.Context, endpoint string, body any, params url.Values) (*Response, error) {
-	return c.Request(ctx, http.MethodPut, endpoint, params, body)
-}
-
-func (c *BaseClient) Delete(ctx context.Context, endpoint string, params url.Values) (*Response, error) {
-	return c.Request(ctx, http.MethodDelete, endpoint, params, nil)
 }

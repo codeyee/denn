@@ -149,7 +149,7 @@ loop:
 func (s *Service) GetTrendingAlbums(ctx context.Context, page, limit int) (SearchResult, error) {
 	offset := (page - 1) * limit
 
-	data, err := unmarshalResponse[spotify.SpotifyNewReleasesResponse](s.client.GetTrendingAlbums(ctx, limit, offset))
+	data, err := unmarshalResponse[spotify.SpotifySearchResponse](s.client.GetTrendingAlbums(ctx, limit, offset))
 	if err != nil {
 		return SearchResult{}, fmt.Errorf("get trending albums: %w", err)
 	}
@@ -174,7 +174,7 @@ func (s *Service) GetTrendingAlbums(ctx context.Context, page, limit int) (Searc
 
 func (s *Service) GetRecentAlbums(ctx context.Context, page, limit int) (SearchResult, error) {
 	const chartFeedLimit = 100
-	data, err := unmarshalResponse[spotify.SpotifyNewReleasesResponse](s.client.GetTrendingAlbums(ctx, chartFeedLimit, 0))
+	data, err := unmarshalResponse[spotify.SpotifySearchResponse](s.client.GetTrendingAlbums(ctx, chartFeedLimit, 0))
 	if err != nil {
 		return SearchResult{}, fmt.Errorf("get recent albums: %w", err)
 	}
@@ -190,20 +190,6 @@ func (s *Service) GetRecentAlbums(ctx context.Context, page, limit int) (SearchR
 	items = servicecommon.FilterEligibleSearchItems(items, time.Now())
 
 	total := len(items)
-	offset := (page - 1) * limit
-	if offset >= total {
-		items = []models.SearchItem{}
-	} else {
-		end := offset + limit
-		if end > total {
-			end = total
-		}
-		items = items[offset:end]
-	}
-
-	totalPages := 0
-	if total > 0 && limit > 0 {
-		totalPages = (total + limit - 1) / limit
-	}
+	items, totalPages := servicecommon.PaginateSearchItems(items, page, limit)
 	return SearchResult{Page: page, TotalPages: totalPages, TotalResults: total, Results: items}, nil
 }

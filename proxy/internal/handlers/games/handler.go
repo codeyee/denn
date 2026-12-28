@@ -53,19 +53,12 @@ func (h *Handler) Search(c *gin.Context) {
 	result, err := h.service.SearchGames(c.Request.Context(), query, limit, offset)
 
 	if err != nil {
-		log.Printf("games: SearchGames %q: %v", query, err)
+		log.Printf("games: SearchGames: %v", err)
 		common.HandleServiceError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, common.PaginatedResponse{
-		Metadata: common.PaginationMetadata{
-			Page:         page,
-			TotalPages:   0,
-			TotalResults: 0,
-		},
-		Results: result.Results,
-	})
+	common.RespondPaginated(c, page, 0, 0, result.Results)
 }
 
 // Detail godoc
@@ -180,12 +173,5 @@ func (h *Handler) Trending(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, common.PaginatedResponse{
-		Metadata: common.PaginationMetadata{
-			Page:         page,
-			TotalPages:   0,
-			TotalResults: 0,
-		},
-		Results: results,
-	})
+	common.RespondPaginated(c, page, 0, 0, results)
 }
