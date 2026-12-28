@@ -5,7 +5,6 @@ import logging
 import time
 import uuid
 from contextlib import contextmanager
-from dataclasses import dataclass, field
 from datetime import timedelta
 
 from django.conf import settings
@@ -14,9 +13,11 @@ from django.utils import timezone
 
 from content.models import ContentItem, ContentMetadataPreparationJob
 from content.services.local_content_store import detail_for
+from content.services.local_content_store.refresh_policy import DETAIL_RELATED_NAME
 from content.services.moderation_job_enqueue import enqueue_current_moderation_job
 from content.services.moderation_source_hash import persist_current_moderation_source_hash
 from content.services.source_data_orchestrator import fetch_bulk_source_data
+from content.services.worker_result import WorkerResult
 
 logger = logging.getLogger(__name__)
 
@@ -27,21 +28,6 @@ DEFAULT_BASE_BACKOFF_SECONDS = 5
 DEFAULT_MAX_BACKOFF_SECONDS = 900
 DEFAULT_LEASE_SECONDS = 300
 MIN_LEASE_SECONDS = DEFAULT_LEASE_SECONDS
-_DETAIL_RELATED_NAMES = (
-    'movie_detail', 'tv_show_detail', 'season_detail', 'album_detail',
-    'game_detail', 'book_detail',
-)
-
-
-@dataclass
-class WorkerResult:
-    """Bounded aggregate result safe to log without provider data."""
-
-    counts: dict[str, int] = field(default_factory=dict)
-    duration_ms: int = 0
-
-    def add(self, status: str) -> None:
-        self.counts[status] = self.counts.get(status, 0) + 1
 
 
 def claim_metadata_preparation_jobs(
@@ -131,7 +117,7 @@ def run_metadata_preparation_batch(
     jobs = list(
         ContentMetadataPreparationJob.objects
         .filter(pk__in=[job_id for job_id, _token in claims])
-        .select_related('content_item', *(f'content_item__{name}' for name in _DETAIL_RELATED_NAMES))
+        .select_related('content_item', *(f'content_item__{name}' for name in DETAIL_RELATED_NAME.values()))
         .order_by('id')
     )
     tokens = dict(claims)
@@ -155,10 +141,7 @@ def run_metadata_preparation_batch(
         if not reconciled:
             result.add('fenced')
             continue
-        result.add(
-            'done' if _finish(job.pk, tokens[job.pk], ContentMetadataPreparationJob.Status.DONE)
-            else 'fenced'
-        )
+        result.add('done' if _finish(job.pk, tokens[job.pk]) else 'fenced')
 
     if missing_detail:
         # The lock/lease transaction above has committed before this call. The
@@ -167,7 +150,7 @@ def run_metadata_preparation_batch(
         # source-hash/moderation outbox path atomically.
         load_items = list(
             ContentItem.objects.filter(pk__in=[job.content_item_id for job in missing_detail])
-            .select_related(*_DETAIL_RELATED_NAMES)
+            .select_related(*DETAIL_RELATED_NAME.values())
         )
         jobs_by_content_id = {job.content_item_id: job for job in missing_detail}
         try:
@@ -190,21 +173,13 @@ def run_metadata_preparation_batch(
         persisted_items = {
             item.pk: item for item in ContentItem.objects.filter(
                 pk__in=[job.content_item_id for job in missing_detail]
-            ).select_related(*_DETAIL_RELATED_NAMES)
+            ).select_related(*DETAIL_RELATED_NAME.values())
         }
         for job in missing_detail:
             has_payload = isinstance(source_data, dict) and bool(source_data.get(job.content_item_id))
             has_detail = detail_for(persisted_items[job.content_item_id]) is not None
             if has_payload and has_detail:
-                status = (
-                    ContentMetadataPreparationJob.Status.DONE
-                    if _finish(job.pk, tokens[job.pk], ContentMetadataPreparationJob.Status.DONE)
-                    else None
-                )
-                if status is None:
-                    result.add('fenced')
-                else:
-                    result.add('done')
+                result.add('done' if _finish(job.pk, tokens[job.pk]) else 'fenced')
             else:
                 outcome = _retry_or_fail(
                     job.pk,
@@ -225,25 +200,19 @@ def run_metadata_preparation_batch(
     return result
 
 
-def _finish(job_id, token, status) -> bool:
+def _finish(job_id, token) -> bool:
     now = timezone.now()
-    terminal = status in (
-        ContentMetadataPreparationJob.Status.DONE,
-        ContentMetadataPreparationJob.Status.SUPERSEDED,
-        ContentMetadataPreparationJob.Status.FAILED,
-        ContentMetadataPreparationJob.Status.OUTCOME_UNKNOWN,
-    )
     changed = ContentMetadataPreparationJob.objects.filter(
         pk=job_id,
         status=ContentMetadataPreparationJob.Status.LEASED,
         lease_token=token,
         lease_until__gt=now,
     ).update(
-        status=status,
+        status=ContentMetadataPreparationJob.Status.DONE,
         lease_token=None,
         lease_until=None,
         last_error_code='',
-        completed_at=now if terminal else None,
+        completed_at=now,
         updated_at=now,
     )
     return changed == 1
@@ -275,7 +244,7 @@ def _reconcile_existing_detail(content_item_id, job_id, token) -> bool | None:
             # Detail relations are nullable outer joins; lock only ContentItem.
             ContentItem.objects.select_for_update(of=('self',))
             .filter(pk=content_item_id)
-            .select_related(*_DETAIL_RELATED_NAMES)
+            .select_related(*DETAIL_RELATED_NAME.values())
             .first()
         )
         if item is None or detail_for(item) is None:

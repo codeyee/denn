@@ -34,30 +34,6 @@ SPECTACULAR_TAGS = [
     {
         "name": "Content Items",
         "description": "Content items management"
-    },
-    {
-        "name": "Proxy - Suggestions",
-        "description": "Homepage suggestions"
-    },
-    {
-        "name": "Proxy - Movies",
-        "description": "Movies (TMDB)"
-    },
-    {
-        "name": "Proxy - TV Shows",
-        "description": "TV Shows (TMDB)"
-    },
-    {
-        "name": "Proxy - Games",
-        "description": "Video games (IGDB)"
-    },
-    {
-        "name": "Proxy - Albums",
-        "description": "Music albums (Spotify)"
-    },
-    {
-        "name": "Proxy - Books",
-        "description": "Books (OpenLibrary)"
     }
 ]
 

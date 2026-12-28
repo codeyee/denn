@@ -78,15 +78,11 @@ def replace_streaming_platforms(
     """Flatten `payload['platforms']` (`{kind: [Platform]}`) into rows for `country_code`."""
     country = (request_country or getattr(settings, 'DEFAULT_COUNTRY', '') or '').upper()
     raw = payload.get('platforms')
-    if not isinstance(raw, dict):
-        StreamingPlatform.objects.filter(
-            content_item=content_item, country_code=country
-        ).delete()
-        return
-
     StreamingPlatform.objects.filter(
         content_item=content_item, country_code=country
     ).delete()
+    if not isinstance(raw, dict):
+        return
 
     rows: List[StreamingPlatform] = []
     for kind, entries in raw.items():

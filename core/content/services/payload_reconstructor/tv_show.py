@@ -10,6 +10,7 @@ from ._common import (
     serialize_authors,
     serialize_images,
     serialize_release_date,
+    serialize_screen_head,
     serialize_streaming_platforms,
 )
 
@@ -23,26 +24,7 @@ def from_local(content_item: ContentItem, *, request_country: Optional[str] = No
         except Exception:
             return None
 
-    payload: Dict[str, Any] = {
-        'id': content_item.external_id,
-        'type': 'tv_show',
-        'title': detail.title,
-        'original_title': detail.original_title,
-    }
-
-    if detail.imdb_id:
-        payload['imdb_id'] = detail.imdb_id
-    if detail.tagline:
-        payload['tagline'] = detail.tagline
-    if detail.description:
-        payload['description'] = detail.description
-    if detail.image_url:
-        payload['image_url'] = detail.image_url
-    rd = serialize_release_date(detail.release_date)
-    if rd:
-        payload['release_date'] = rd
-    if detail.status:
-        payload['status'] = detail.status
+    payload = serialize_screen_head(content_item, detail, 'tv_show')
     if detail.number_of_seasons is not None:
         payload['number_of_seasons'] = detail.number_of_seasons
     if detail.number_of_episodes is not None:

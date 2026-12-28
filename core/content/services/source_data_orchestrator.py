@@ -30,6 +30,7 @@ from core.middleware.perf_timing import (
 
 from .local_content_store import detail_is_complete, detail_is_fresh
 from .local_content_store.mappers import MAPPERS
+from .local_content_store.refresh_policy import DETAIL_RELATED_NAME
 from .moderation_source_hash import upsert_detail_with_moderation_hash
 from . import payload_reconstructor
 
@@ -43,16 +44,6 @@ _refreshing_ids: set[int] = set()
 # yields a payload to persist, so the row stays stale forever. Without a pause
 # every read would schedule the same failing calls again.
 FAILED_REFRESH_BACKOFF_SECONDS = 10 * 60
-
-
-_DETAIL_RELATED_NAMES = (
-    'movie_detail',
-    'tv_show_detail',
-    'season_detail',
-    'album_detail',
-    'game_detail',
-    'book_detail',
-)
 
 
 def _hydrate_details(items: List[ContentItem]) -> List[ContentItem]:
@@ -78,7 +69,7 @@ def _hydrate_details(items: List[ContentItem]) -> List[ContentItem]:
     qs = (
         ContentItem.objects
         .filter(id__in=ids)
-        .select_related(*_DETAIL_RELATED_NAMES)
+        .select_related(*DETAIL_RELATED_NAME.values())
         .prefetch_related(*prefetches)
     )
     by_id = {i.id: i for i in qs}

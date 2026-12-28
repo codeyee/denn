@@ -20,7 +20,6 @@ from content.services.local_content_store import (
 )
 from content.services.local_content_store.refresh_policy import (
     DETAIL_RELATED_NAME,
-    build_age_band_expression,
     build_refresh_due_at_expression,
     compute_refresh_policy,
 )
@@ -254,10 +253,6 @@ class Command(BaseCommand):
                     related_name=related_name,
                     ttl_override=ttl_override,
                 ),
-                refresh_age_band=build_age_band_expression(
-                    content_type,
-                    related_name=related_name,
-                ),
             )
             .select_related(related_name)
         )
@@ -290,7 +285,4 @@ class Command(BaseCommand):
 
     def _log(self, stats: _TypeStats) -> None:
         # Emit a single structured line for observability scrapers.
-        try:
-            self.stdout.write(json.dumps(stats.as_event(), separators=(',', ':')))
-        except Exception:
-            self.stdout.write(str(stats.as_event()))
+        self.stdout.write(json.dumps(stats.as_event(), separators=(',', ':')))

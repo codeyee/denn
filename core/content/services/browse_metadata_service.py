@@ -21,23 +21,6 @@ present:
 We persist only the fields needed to query the list from SQL
 (`display_title`, `artist`, `album_title`, `release_date`); everything
 else stays in `source_data` so we don't rebuild a parallel schema.
-
-----------------------------------------------------------------------------
-Future work: rehydration system
-----------------------------------------------------------------------------
-This module exposes `is_stale()` and `refresh_if_stale()` as a placeholder
-for the upcoming rehydration job. A future sprint should:
-
-  1. Add a periodic worker (cron / celery beat / management command) that
-     iterates ContentItemBrowseMetadata where `last_refreshed_at` is older
-     than `BROWSE_METADATA_TTL`.
-  2. Re-fetch from the proxy in bulk and call `upsert_browse_metadata` to
-     update the row only when the payload hash changed.
-  3. Track failure modes (proxy 404, removed items, schema drift) and
-     emit metrics.
-
-For now the upsert path runs opportunistically whenever
-`bulk_fetch_source_data` brings back fresh data inside the request lifecycle.
 """
 from __future__ import annotations
 
@@ -45,8 +28,6 @@ import logging
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Dict, Iterable, Optional
-
-from django.utils import timezone
 
 from content.models import ContentItem, ContentItemBrowseMetadata
 
@@ -83,20 +64,7 @@ class BrowseFields:
 # ---------------------------------------------------------------------------
 # Mappers per content type
 # ---------------------------------------------------------------------------
-# Backwards-compatible aliases used elsewhere in `content.services`.
-_parse_iso_date = parse_iso_date
-_authors_of_type = authors_of_type
-_normalized_title = normalized_title
-
-
-def _map_movie(payload: Dict[str, Any]) -> BrowseFields:
-    return BrowseFields(
-        display_title=normalized_title(payload),
-        release_date=parse_iso_date(payload.get('release_date')),
-    )
-
-
-def _map_tv_show(payload: Dict[str, Any]) -> BrowseFields:
+def _map_title_and_date(payload: Dict[str, Any]) -> BrowseFields:
     return BrowseFields(
         display_title=normalized_title(payload),
         release_date=parse_iso_date(payload.get('release_date')),
@@ -127,27 +95,13 @@ def _map_album(payload: Dict[str, Any]) -> BrowseFields:
     )
 
 
-def _map_game(payload: Dict[str, Any]) -> BrowseFields:
-    return BrowseFields(
-        display_title=normalized_title(payload),
-        release_date=parse_iso_date(payload.get('release_date')),
-    )
-
-
-def _map_book(payload: Dict[str, Any]) -> BrowseFields:
-    return BrowseFields(
-        display_title=normalized_title(payload),
-        release_date=parse_iso_date(payload.get('release_date')),
-    )
-
-
 _MAPPERS = {
-    ContentItem.ContentType.MOVIE: _map_movie,
-    ContentItem.ContentType.TV_SHOW: _map_tv_show,
+    ContentItem.ContentType.MOVIE: _map_title_and_date,
+    ContentItem.ContentType.TV_SHOW: _map_title_and_date,
     ContentItem.ContentType.SEASON: _map_season,
     ContentItem.ContentType.ALBUM: _map_album,
-    ContentItem.ContentType.GAME: _map_game,
-    ContentItem.ContentType.BOOK: _map_book,
+    ContentItem.ContentType.GAME: _map_title_and_date,
+    ContentItem.ContentType.BOOK: _map_title_and_date,
 }
 
 
@@ -162,9 +116,6 @@ def build_browse_metadata(content_item: ContentItem, source_data: Dict[str, Any]
     if not fields.display_title and not fields.release_date and not fields.artist:
         return None
     return fields
-
-
-_hash_payload = hash_payload  # back-compat alias for older imports
 
 
 def upsert_browse_metadata(content_item: ContentItem, source_data: Dict[str, Any]) -> Optional[ContentItemBrowseMetadata]:
@@ -202,33 +153,3 @@ def upsert_many(items: Iterable[ContentItem], source_data_by_id: Dict[int, Optio
         if payload and upsert_browse_metadata(item, payload):
             written += 1
     return written
-
-
-# ---------------------------------------------------------------------------
-# Rehydration stubs (follow-up sprint owns the worker)
-# ---------------------------------------------------------------------------
-
-def is_stale(meta: ContentItemBrowseMetadata, ttl: timedelta = BROWSE_METADATA_TTL) -> bool:
-    if not meta.last_refreshed_at:
-        return True
-    return (timezone.now() - meta.last_refreshed_at) > ttl
-
-
-def refresh_if_stale(content_item: ContentItem, ttl: timedelta = BROWSE_METADATA_TTL) -> Optional[ContentItemBrowseMetadata]:
-    """
-    Refresh a single content item if its browse metadata is stale or missing.
-
-    Synchronous fetch via the proxy. Intended only for one-off scripts and
-    the management command; production rehydration must batch/parallelize.
-    """
-    meta = ContentItemBrowseMetadata.objects.filter(content_item=content_item).first()
-    if meta and not is_stale(meta, ttl):
-        return meta
-
-    # Local import to avoid circular dependency through content.utils.
-    from content.utils import fetch_source_data
-
-    payload = fetch_source_data(content_item)
-    if not payload:
-        return meta
-    return upsert_browse_metadata(content_item, payload)
