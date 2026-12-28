@@ -4,13 +4,10 @@ import {
   limitSearchInput,
   normalizeSearchQuery,
   SEARCH_DEBOUNCE_MS,
-  SEARCH_QUERY_MAX_LENGTH,
 } from "@/lib/search";
 
 interface UseDebouncedSearchOptions {
   initialValue?: string;
-  delayMs?: number;
-  maxLength?: number;
   onDebouncedChange?: (query: string) => void;
 }
 
@@ -25,14 +22,12 @@ interface UseDebouncedSearchResult {
 
 export function useDebouncedSearch({
   initialValue = "",
-  delayMs = SEARCH_DEBOUNCE_MS,
-  maxLength = SEARCH_QUERY_MAX_LENGTH,
   onDebouncedChange,
 }: UseDebouncedSearchOptions = {}): UseDebouncedSearchResult {
-  const normalizedInitialValue = limitSearchInput(initialValue, maxLength);
+  const normalizedInitialValue = limitSearchInput(initialValue);
   const [value, setValue] = useState(normalizedInitialValue);
   const [debouncedValue, setDebouncedValue] = useState(() =>
-    normalizeSearchQuery(normalizedInitialValue, maxLength),
+    normalizeSearchQuery(normalizedInitialValue),
   );
   const callbackRef = useRef(onDebouncedChange);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -42,8 +37,8 @@ export function useDebouncedSearch({
   }, [onDebouncedChange]);
 
   useEffect(() => {
-    const nextValue = limitSearchInput(initialValue, maxLength);
-    const nextQuery = normalizeSearchQuery(nextValue, maxLength);
+    const nextValue = limitSearchInput(initialValue);
+    const nextQuery = normalizeSearchQuery(nextValue);
 
     setValue((currentValue) =>
       currentValue === nextValue ? currentValue : nextValue,
@@ -51,14 +46,14 @@ export function useDebouncedSearch({
     setDebouncedValue((currentQuery) =>
       currentQuery === nextQuery ? currentQuery : nextQuery,
     );
-  }, [initialValue, maxLength]);
+  }, [initialValue]);
 
   useEffect(() => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
     }
 
-    const nextQuery = normalizeSearchQuery(value, maxLength);
+    const nextQuery = normalizeSearchQuery(value);
     if (nextQuery === debouncedValue) {
       return;
     }
@@ -67,7 +62,7 @@ export function useDebouncedSearch({
       setDebouncedValue(nextQuery);
       callbackRef.current?.(nextQuery);
       timerRef.current = null;
-    }, delayMs);
+    }, SEARCH_DEBOUNCE_MS);
 
     return () => {
       if (timerRef.current) {
@@ -75,13 +70,13 @@ export function useDebouncedSearch({
         timerRef.current = null;
       }
     };
-  }, [debouncedValue, delayMs, maxLength, value]);
+  }, [debouncedValue, value]);
 
   const onChange = useCallback(
     (nextValue: string) => {
-      setValue(limitSearchInput(nextValue, maxLength));
+      setValue(limitSearchInput(nextValue));
     },
-    [maxLength],
+    [],
   );
 
   const commit = useCallback(
@@ -91,14 +86,14 @@ export function useDebouncedSearch({
         timerRef.current = null;
       }
 
-      const limitedValue = limitSearchInput(nextValue, maxLength);
-      const nextQuery = normalizeSearchQuery(limitedValue, maxLength);
+      const limitedValue = limitSearchInput(nextValue);
+      const nextQuery = normalizeSearchQuery(limitedValue);
       setValue(limitedValue);
       setDebouncedValue(nextQuery);
       callbackRef.current?.(nextQuery);
       return nextQuery;
     },
-    [maxLength, value],
+    [value],
   );
 
   const clear = useCallback(() => commit(""), [commit]);
@@ -106,7 +101,7 @@ export function useDebouncedSearch({
   return {
     value,
     debouncedValue,
-    isDebouncing: normalizeSearchQuery(value, maxLength) !== debouncedValue,
+    isDebouncing: normalizeSearchQuery(value) !== debouncedValue,
     onChange,
     commit,
     clear,

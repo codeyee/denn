@@ -53,8 +53,6 @@ class Command(BaseCommand):
 
             for item in items:
                 detail = detail_for(item)
-                if detail is None:
-                    continue
                 policy = compute_refresh_policy(item, detail, now=now)
                 stats[policy.age_band]["total"] += 1
                 refresh_due_at = detail.last_refreshed_at + policy.ttl

@@ -5,11 +5,6 @@ Aux table 1:1 with `ContentItem` that materializes the cross-content fields
 needed to filter/sort/group lists in SQL without having to parse the
 external `source_data` JSON. Fields are populated by
 `content.services.browse_metadata_service` from the proxy payloads.
-
-Includes a stub for the future "rehydration" system: when
-`last_refreshed_at` is older than a TTL, a follow-up sprint will refresh
-the row from the upstream API. For now we only persist enough metadata
-to make the decision later.
 """
 from django.db import models
 

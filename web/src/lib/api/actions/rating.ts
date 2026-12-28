@@ -13,16 +13,8 @@ export const ratingActions = {
     return api.get<PaginatedRatingList>(`/content/ratings/${query}`, true);
   },
 
-  get: (id: number): Promise<Rating> => {
-    return api.get<Rating>(`/content/ratings/${id}/`, true);
-  },
-
   create: (rating: RatingCreate): Promise<Rating> => {
     return api.post<Rating>("/content/ratings/", rating, true);
-  },
-
-  update: (id: number, rating: RatingCreate): Promise<Rating> => {
-    return api.put<Rating>(`/content/ratings/${id}/`, rating, true);
   },
 
   patch: (id: number, rating: Partial<RatingCreate>): Promise<Rating> => {

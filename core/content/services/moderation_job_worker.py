@@ -4,7 +4,6 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-from dataclasses import dataclass, field
 from datetime import timedelta
 
 from django.conf import settings
@@ -20,6 +19,7 @@ from content.services.moderation_service import (
     classify_content_item,
 )
 from content.services.moderation_source_hash import current_moderation_source_hash
+from content.services.worker_result import WorkerResult
 
 logger = logging.getLogger(__name__)
 
@@ -27,17 +27,6 @@ RETRYABLE_FAILURES = frozenset({'typesafe_config', 'typesafe_rate_limited'})
 DEFAULT_MAX_ATTEMPTS = 5
 DEFAULT_BASE_BACKOFF_SECONDS = 5
 DEFAULT_MAX_BACKOFF_SECONDS = 900
-
-
-@dataclass
-class WorkerResult:
-    """Aggregate outcomes suitable for safe operational logging."""
-
-    counts: dict[str, int] = field(default_factory=dict)
-    duration_ms: int = 0
-
-    def add(self, status: str) -> None:
-        self.counts[status] = self.counts.get(status, 0) + 1
 
 
 def claim_moderation_jobs(*, batch_size: int, lease_seconds: int) -> list[tuple[int, uuid.UUID]]:

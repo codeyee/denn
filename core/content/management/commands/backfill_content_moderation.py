@@ -8,40 +8,24 @@ Live Jev calls happen only through classify_content_item, only with
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 from argparse import ArgumentTypeError
 from bisect import bisect_right
 from functools import partial
 
 from django.core.management.base import BaseCommand, CommandError
 
+from content.management.commands._cli import (
+    non_negative_int,
+    positive_int,
+    validate_output_path,
+    write_json_atomic,
+)
 from content.models import ContentItem
 from content.services.backfill_metrics import default_pricing
 from content.services.backfill_runner import BackfillRunConfig, run_backfill
 from content.services.moderation_service import classify_content_item
 
 _ID_QUERY_CHUNK_SIZE = 500
-
-
-def _positive_int(raw):
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        raise ArgumentTypeError('must be a positive integer')
-    if isinstance(raw, bool) or value <= 0:
-        raise ArgumentTypeError('must be a positive integer')
-    return value
-
-
-def _non_negative_int(raw):
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        raise ArgumentTypeError('must be a non-negative integer')
-    if isinstance(raw, bool) or value < 0:
-        raise ArgumentTypeError('must be a non-negative integer')
-    return value
 
 
 def _positive_id_list(raw):
@@ -112,61 +96,22 @@ def _fetch_exact_page(ids: tuple[int, ...], after_id: int, page_size: int):
     return sorted(items, key=lambda item: item.pk)
 
 
-def _validate_report_path(path: str) -> str:
-    if not isinstance(path, str) or not path:
-        raise CommandError('invalid --report path: path must be a non-empty string')
-    if '\x00' in path:
-        raise CommandError('invalid --report path: NUL bytes are not allowed')
-
-    try:
-        absolute_path = os.path.abspath(path)
-        directory = os.path.dirname(absolute_path)
-    except (OSError, TypeError, ValueError) as error:
-        raise CommandError(f'invalid --report path: {error}') from error
-
-    if not os.path.isdir(directory):
-        raise CommandError(
-            f'report parent is missing or not a directory: {directory}')
-    if not os.access(directory, os.W_OK):
-        raise CommandError(f'report directory is not writable: {directory}')
-    if os.path.isdir(absolute_path):
-        raise CommandError(f'report path is a directory: {absolute_path}')
-    return directory
-
-
-def _write_report_atomic(path: str, summary: dict) -> None:
-    directory = _validate_report_path(path)
-    fd, tmp_path = tempfile.mkstemp(dir=directory, prefix='.backfill-',
-                                     suffix='.tmp')
-    try:
-        with os.fdopen(fd, 'w', encoding='utf-8') as handle:
-            json.dump(summary, handle, sort_keys=True, default=str)
-            handle.write('\n')
-        os.replace(tmp_path, path)
-    except Exception:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
-        raise
-
-
 class Command(BaseCommand):
     help = ('Classify existing content with Jev and print JSONL events plus a '
             'final summary. Requires --confirm-live and a positive --limit. '
             'Use --ids for an exact sparse selection.')
 
     def add_arguments(self, parser):
-        parser.add_argument('--after-id', type=_non_negative_int, default=None)
-        parser.add_argument('--limit', type=_positive_int, required=True)
+        parser.add_argument('--after-id', type=non_negative_int, default=None)
+        parser.add_argument('--limit', type=positive_int, required=True)
         parser.add_argument(
             '--ids', type=_positive_id_list, action='append', default=None,
             metavar='ID[,ID...]',
             help='classify exactly these unique positive ContentItem IDs')
-        parser.add_argument('--batch-size', type=_positive_int, default=200)
-        parser.add_argument('--delay-ms', type=_non_negative_int, default=0)
-        parser.add_argument('--progress-every', type=_positive_int, default=50)
-        parser.add_argument('--max-retry-ids', type=_non_negative_int, default=100)
+        parser.add_argument('--batch-size', type=positive_int, default=200)
+        parser.add_argument('--delay-ms', type=non_negative_int, default=0)
+        parser.add_argument('--progress-every', type=positive_int, default=50)
+        parser.add_argument('--max-retry-ids', type=non_negative_int, default=100)
         parser.add_argument('--report', default=None)
         parser.add_argument('--input-price-per-1m', default=None)
         parser.add_argument('--confirm-live', action='store_true')
@@ -208,7 +153,7 @@ class Command(BaseCommand):
 
         report_path = options['report']
         if report_path is not None:
-            _validate_report_path(report_path)
+            validate_output_path(report_path, 'report')
 
         def emit(event: dict) -> None:
             if event.get('event') == 'final_summary' and selection is not None:
@@ -233,8 +178,9 @@ class Command(BaseCommand):
             summary = {**summary, 'selection': selection}
         if report_path is not None:
             try:
-                _write_report_atomic(report_path, summary)
-            except CommandError:
-                raise
+                # Checked again: the path can change while the run is going.
+                validate_output_path(report_path, 'report')
+                write_json_atomic(report_path, summary, prefix='.backfill-',
+                                  sort_keys=True, default=str)
             except OSError as error:
                 raise CommandError(f'cannot write --report: {error}')

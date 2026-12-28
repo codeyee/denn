@@ -1,4 +1,4 @@
-import { Author, Platform } from "@/lib/types";
+import { Author } from "@/lib/types";
 
 function isEmptyArray(arr: unknown): arr is null | undefined {
   return !arr || !Array.isArray(arr) || arr.length === 0;
@@ -7,17 +7,6 @@ function isEmptyArray(arr: unknown): arr is null | undefined {
 function isAuthorArray(authors: Author[] | string[]): authors is Author[] {
   if (authors.length === 0) return false;
   const firstItem = authors[0];
-
-  return (
-    typeof firstItem === "object" &&
-    firstItem !== null &&
-    "name" in firstItem
-  );
-}
-
-function isPlatformArray(platforms: Platform[] | string[]): platforms is Platform[] {
-  if (platforms.length === 0) return false;
-  const firstItem = platforms[0];
 
   return (
     typeof firstItem === "object" &&
@@ -46,14 +35,4 @@ export function getAuthorNames(authors: Author[] | string[] | null | undefined):
   }
 
   return authors;
-}
-
-export function formatPlatforms(platforms: Platform[] | string[] | null | undefined): string {
-  if (isEmptyArray(platforms)) return "";
-
-  if (isPlatformArray(platforms)) {
-      return platforms.map((platform) => platform.name).join(", ");
-  }
-
-  return platforms.join(", ");
 }

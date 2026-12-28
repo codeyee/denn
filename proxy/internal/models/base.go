@@ -27,7 +27,6 @@ type Images struct {
 	GalleryStandard     *string
 	GalleryOriginal     *string
 	AdditionalGalleries []GalleryItem
-	AdditionalURLs      []string
 }
 
 func (img *Images) ToList(imagesSize int) []ImageEntry {
@@ -89,22 +88,6 @@ func (img *Images) ToList(imagesSize int) []ImageEntry {
 				ImageURL: item.Original,
 			})
 		}
-	}
-
-	for _, url := range img.AdditionalURLs {
-		if len(images) >= imagesSize {
-			break
-		}
-
-		images = append(images, ImageEntry{
-			Type:     ImageTypeGallery,
-			Size:     ImageSizeOriginal,
-			ImageURL: url,
-		})
-	}
-
-	if len(images) > imagesSize {
-		images = images[:imagesSize]
 	}
 
 	return images

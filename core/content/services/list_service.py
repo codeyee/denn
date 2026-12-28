@@ -1,70 +1,7 @@
 from django.db import transaction
-from django.db.models import Count, Prefetch, Subquery
 
-from content.models import ListMembership, UserList, ListItem, Rating
-from .list_policy import (
-    accessible_lists_q,
-    effective_membership_count_filter,
-    effective_memberships,
-    is_collaborative,
-    member_ids_subquery,
-)
-
-
-def get_user_lists(user, *, list_pk=None, item_filters=None, ratings_queryset=None, items_queryset=None):
-    """
-    Return the annotated UserList queryset for a user (owner or member).
-    Annotations: item_count_annotated, member_count_annotated.
-    """
-    qs = UserList.objects.filter(accessible_lists_q(user)).distinct().select_related(
-        'owner'
-    ).prefetch_related(
-        'memberships',
-    ).annotate(
-        item_count_annotated=Count('items', distinct=True),
-        member_count_annotated=Count(
-            'memberships',
-            filter=effective_membership_count_filter(),
-            distinct=True,
-        ),
-    )
-
-    if items_queryset is not None:
-        qs = qs.prefetch_related(Prefetch('items', queryset=items_queryset))
-
-    return qs
-
-
-def build_items_queryset(*, item_filters=None, ratings_queryset=None):
-    """Build the ListItem queryset used as a Prefetch for UserList.items."""
-    filters = item_filters or {}
-    qs = ListItem.objects.filter(**filters).select_related(
-        'content_item',
-        'added_by',
-    ).order_by('list_order', '-added_at')
-
-    if ratings_queryset is not None:
-        qs = qs.prefetch_related(
-            Prefetch(
-                'content_item__ratings',
-                queryset=ratings_queryset,
-                to_attr='member_ratings_prefetched',
-            )
-        )
-
-    return qs
-
-
-def build_ratings_queryset(*, list_pk=None):
-    """Build the Rating queryset for prefetching member ratings."""
-    if list_pk:
-        return Rating.objects.filter(
-            is_active=True,
-            user_id__in=Subquery(member_ids_subquery(list_pk))
-        ).select_related('user').order_by('-created_at')
-    return Rating.objects.filter(is_active=True).select_related(
-        'user'
-    ).order_by('-created_at')
+from content.models import ListMembership, UserList
+from .list_policy import effective_memberships, is_collaborative
 
 
 def get_list_stats(user_list):

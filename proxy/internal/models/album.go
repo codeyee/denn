@@ -55,9 +55,7 @@ func (a *Album) ToResponse() AlbumResponse {
 		Tracks:          a.Tracks,
 	}
 
-	if a.Images != nil {
-		resp.Images = a.Images.ToList(DefaultImagesSize)
-	}
+	resp.Images = a.Images.ToList(DefaultImagesSize)
 
 	return resp
 }

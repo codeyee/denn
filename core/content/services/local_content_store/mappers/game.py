@@ -32,8 +32,6 @@ _MAPPED_KEYS = (
     'duration', 'keywords', 'age_ratings',
 )
 
-_MAX_DURATION_RETRIES = MAX_GAME_DURATION_RETRIES
-
 
 def upsert(
     content_item: ContentItem,
@@ -124,7 +122,7 @@ def upsert(
                 )
             )
             retry_count = (
-                min((estimate.retry_count if estimate else 0) + 1, _MAX_DURATION_RETRIES)
+                min((estimate.retry_count if estimate else 0) + 1, MAX_GAME_DURATION_RETRIES)
                 if is_error
                 else 0
             )

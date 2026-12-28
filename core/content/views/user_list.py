@@ -36,6 +36,7 @@ from content.services.tracking_service import (
     annotate_list_items_with_personal_tracking,
 )
 from content.services.dynamic_collections import (
+    CONTENT_DETAIL_RELATIONS,
     collection_settings,
     get_definition,
     sync_dynamic_collections,
@@ -346,7 +347,6 @@ class UserListViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
         ):
             return Response(PublicUserListDetailSerializer(public_list).data)
         if not request.user.is_authenticated:
-            from django.http import Http404
             raise Http404
         return super().retrieve(request, *args, **kwargs)
 
@@ -366,15 +366,6 @@ class UserListViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
         return can(user_list, user, ListAction.VIEW)
 
     def _public_list_for_retrieve(self, pk):
-        content_related = [
-            "content_item__browse_meta",
-            "content_item__movie_detail",
-            "content_item__tv_show_detail",
-            "content_item__season_detail",
-            "content_item__game_detail",
-            "content_item__album_detail",
-            "content_item__book_detail",
-        ]
         return (
             UserList.objects.filter(
                 pk=pk,
@@ -390,7 +381,7 @@ class UserListViewSet(FlexFieldsMixin, viewsets.ModelViewSet):
                     "items",
                     queryset=ListItem.objects.select_related(
                         "content_item",
-                        *content_related,
+                        *CONTENT_DETAIL_RELATIONS,
                     )
                     .prefetch_related(
                         latest_moderation_prefetch("content_item__"),

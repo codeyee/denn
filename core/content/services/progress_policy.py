@@ -1,13 +1,4 @@
-from dataclasses import dataclass
-
 from content.models import ContentItem, UserContentTracking
-
-
-@dataclass(frozen=True)
-class ProgressState:
-    value: str
-    label: str
-    is_final: bool = False
 
 
 _STATE_LABELS = {

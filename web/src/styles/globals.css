@@ -70,35 +70,20 @@
   --color-list-item-background-hover: var(--color-list-item-background-hover);
   --color-hero-gradient: var(--color-hero-gradient);
   --color-hero-gradient-95: var(--color-hero-gradient-95);
-  --color-hero-gradient-90: var(--color-hero-gradient-90);
   --color-hero-gradient-75: var(--color-hero-gradient-75);
   --color-hero-gradient-70: var(--color-hero-gradient-70);
   --color-hero-gradient-60: var(--color-hero-gradient-60);
   --color-hero-gradient-40: var(--color-hero-gradient-40);
-  --color-hero-gradient-20: var(--color-hero-gradient-20);
-  --color-hero-gradient-00: var(--color-hero-gradient-00);
   --color-background-logged-in: var(--color-background-logged-in);
-  --color-overlay-blur: var(--color-overlay-blur);
   --color-empty-card: var(--color-empty-card);
-  --color-border-purple: var(--color-border-purple);
 
   /* Scrollbar colors */
   --color-scrollbar-thumb: var(--color-scrollbar-thumb);
   --color-scrollbar-thumb-hover: var(--color-scrollbar-thumb-hover);
   --color-scrollbar-thumb-active: var(--color-scrollbar-thumb-active);
-  --color-scrollbar-thumb-light: var(--color-scrollbar-thumb-light);
-  --color-scrollbar-thumb-light-hover: var(--color-scrollbar-thumb-light-hover);
-
-  /* Shadow colors */
-  --color-shadow-dark: var(--color-shadow-dark);
-  --color-shadow-dark-hover: var(--color-shadow-dark-hover);
-  --color-overlay-dark: var(--color-overlay-dark);
-  --color-shadow-box: var(--color-shadow-box);
 
   /* Spotlight colors */
-  --color-spotlight: var(--color-spotlight);
   --color-spotlight-light: var(--color-spotlight-light);
-  --color-radial-gradient-start: var(--color-radial-gradient-start);
 
   /* Border radius */
   --radius-sm: calc(var(--radius) - 4px);
@@ -135,39 +120,24 @@
   /* Hero gradient colors */
   --color-hero-gradient: rgba(18, 4, 15, 1);
   --color-hero-gradient-95: rgba(18, 4, 15, 0.95);
-  --color-hero-gradient-90: rgba(18, 4, 15, 0.9);
   --color-hero-gradient-75: rgba(18, 4, 15, 0.75);
   --color-hero-gradient-70: rgba(18, 4, 15, 0.7);
   --color-hero-gradient-60: rgba(18, 4, 15, 0.6);
   --color-hero-gradient-40: rgba(18, 4, 15, 0.4);
-  --color-hero-gradient-20: rgba(18, 4, 15, 0.2);
-  --color-hero-gradient-00: rgba(18, 4, 15, 0);
 
   /* Custom colors */
   --color-list-item-background: #1D131C;
   --color-list-item-background-hover: #2C242B;
   --color-background-logged-in: rgba(13, 3, 11, 1);
-  --color-overlay-blur: rgba(6, 0, 16, 1);
   --color-empty-card: rgba(55, 65, 81, 1);
-  --color-border-purple: rgba(57, 46, 78, 1);
 
   /* Scrollbar colors */
   --color-scrollbar-thumb: rgba(255, 255, 255, 0.3);
   --color-scrollbar-thumb-hover: rgba(255, 255, 255, 0.4);
   --color-scrollbar-thumb-active: rgba(255, 255, 255, 0.5);
-  --color-scrollbar-thumb-light: rgba(255, 255, 255, 0.35);
-  --color-scrollbar-thumb-light-hover: rgba(255, 255, 255, 0.45);
-
-  /* Shadow colors */
-  --color-shadow-dark: rgba(0, 0, 0, 0.2);
-  --color-shadow-dark-hover: rgba(0, 0, 0, 0.3);
-  --color-overlay-dark: rgba(0, 0, 0, 0.4);
-  --color-shadow-box: rgba(0, 0, 0, 0.35);
 
   /* Spotlight colors */
-  --color-spotlight: rgba(255, 255, 255, 0.1);
   --color-spotlight-light: rgba(255, 255, 255, 0.25);
-  --color-radial-gradient-start: rgba(255, 255, 255, 0);
 
   /* Glare colors */
   --color-glare: rgba(255, 255, 255, 0.1);
@@ -206,14 +176,6 @@
         transparent 100%);
   }
 
-  .bg-image-fade-right {
-    background: linear-gradient(to right,
-        var(--color-hero-gradient-00) 0%,
-        var(--color-hero-gradient-40) 40%,
-        var(--color-hero-gradient-70) 80%,
-        var(--color-hero-gradient) 100%);
-  }
-
   .drop-shadow-text {
     filter: drop-shadow(var(--drop-shadow-text));
   }
@@ -245,8 +207,7 @@
 }
 
 @layer components {
-  .layout-content,
-  .layout-wide-grid {
+  .layout-content {
     width: calc(100% - (2 * var(--layout-gutter)));
     margin-inline: auto;
   }
@@ -407,18 +368,6 @@
   }
 }
 
-/* Smooth snap-scroll styling */
-.snap-scroll-container {
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-}
-
-.snap-screen {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-scrollbar-thumb) var(--color-hero-gradient);
@@ -467,50 +416,6 @@
   height: 0;
 }
 
-.snap-y {
-  scrollbar-gutter: stable;
-  position: relative;
-  z-index: 1;
-  isolation: isolate;
-}
-
-.snap-y::-webkit-scrollbar,
-.snap-y::-webkit-scrollbar-track,
-.snap-y::-webkit-scrollbar-thumb {
-  z-index: 99999 !important;
-  position: relative;
-}
-
-.snap-y::-webkit-scrollbar-track {
-  background: var(--color-hero-gradient);
-  margin-top: 0;
-  margin-bottom: 0;
-}
-
-.snap-y::-webkit-scrollbar-thumb {
-  background: var(--color-scrollbar-thumb-light);
-  border: 2px solid var(--color-shadow-dark);
-}
-
-.snap-y::-webkit-scrollbar-thumb:hover {
-  background: var(--color-scrollbar-thumb-light-hover);
-  border-color: var(--color-shadow-dark-hover);
-}
-
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-.animate-shimmer {
-  animation: shimmer 2s infinite;
-}
-
 @keyframes glare {
   0% {
     background-position: 150% 150%, 0 0;
@@ -528,7 +433,6 @@
 .animate-glare {
   animation-delay: 0s;
   animation: glare 2s ease-in-out infinite;
-  -webkit-animation: glare 2s ease-in-out infinite;
 }
 
 @keyframes reorder-wiggle {
@@ -536,18 +440,10 @@
   0%,
   100% {
     transform: rotate(-0.15deg);
-    -webkit-transform: rotate(-0.15deg);
-    -moz-transform: rotate(-0.15deg);
-    -ms-transform: rotate(-0.15deg);
-    -o-transform: rotate(-0.15deg);
   }
 
   50% {
     transform: rotate(0.15deg);
-    -webkit-transform: rotate(0.15deg);
-    -moz-transform: rotate(0.15deg);
-    -ms-transform: rotate(0.15deg);
-    -o-transform: rotate(0.15deg);
   }
 }
 
@@ -568,7 +464,6 @@
 
 .animate-reorder-wiggle {
   animation: reorder-wiggle 0.5s ease-in-out infinite;
-  -webkit-animation: reorder-wiggle 0.5s ease-in-out infinite;
 }
 
 /* Random animation delays for staggered effect */

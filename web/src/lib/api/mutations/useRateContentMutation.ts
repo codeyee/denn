@@ -18,7 +18,6 @@ interface RateOptions<TContext> {
     vars: RateVariables,
     context: TContext | undefined,
   ) => void;
-  onSuccess?: (rating: Rating, vars: RateVariables) => void;
 }
 
 /**
@@ -48,9 +47,6 @@ export function useRateContentMutation<TContext = unknown>(
     onError: (error, vars, context) => {
       options.onError?.(error, vars, context);
       showToast(error.message || "No se pudo guardar la calificacion", "error");
-    },
-    onSuccess: (rating, vars) => {
-      options.onSuccess?.(rating, vars);
     },
     onSettled: (_data, _error, vars) => {
       if (vars.listId !== undefined) {

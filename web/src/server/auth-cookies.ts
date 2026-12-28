@@ -101,15 +101,6 @@ export function getOrCreateCsrfToken() {
   return token;
 }
 
-export function clearCsrfCookie() {
-  deleteCookie(CSRF_COOKIE, {
-    domain: cookieDomain(),
-    path: "/",
-    sameSite: "lax",
-    secure: secureCookiesEnabled(),
-  });
-}
-
 // The refresh token once any rotation in flight has ended, so a sign-out revokes
 // the token that replaces the one in this request's cookie.
 export async function getSettledRefreshToken(): Promise<string | null> {

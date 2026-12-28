@@ -66,10 +66,6 @@ func (c *Client) GetBulkGamePreviews(ctx context.Context, ids []int) (*clients.R
 }
 
 func (c *Client) getBulkGames(ctx context.Context, ids []int, fields string) (*clients.Response, error) {
-	if len(ids) == 0 {
-		return &clients.Response{Data: []byte("[]"), StatusCode: 200}, nil
-	}
-
 	strIDs := make([]string, len(ids))
 	for i, id := range ids {
 		strIDs[i] = strconv.Itoa(id)
@@ -85,10 +81,6 @@ func (c *Client) getBulkGames(ctx context.Context, ids []int, fields string) (*c
 }
 
 func (c *Client) GetGameTimeToBeats(ctx context.Context, ids []int) (*clients.Response, error) {
-	if len(ids) == 0 {
-		return &clients.Response{Data: []byte("[]"), StatusCode: 200}, nil
-	}
-
 	strIDs := make([]string, len(ids))
 	for i, id := range ids {
 		strIDs[i] = strconv.Itoa(id)

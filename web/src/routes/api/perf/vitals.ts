@@ -1,6 +1,7 @@
 import "@tanstack/react-start";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { jsonResponse } from "@/server/json-response";
 import {
   createFixedWindowRateLimiter,
   isRateLimitingDisabled,
@@ -45,13 +46,6 @@ const vitalsRateLimiter = createFixedWindowRateLimiter({
   limit: 300,
   windowMs: 60_000,
 });
-
-function jsonResponse(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
 
 export function isValidPayload(value: unknown): value is VitalPayload {
   if (!value || typeof value !== "object") return false;

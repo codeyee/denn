@@ -21,28 +21,6 @@ class RefreshPolicy:
     age_days: Optional[int]
 
 
-DEFAULT_POLICY = {
-    "BANDS": [
-        {"name": "pre_release", "max_age_days": -1, "ttl_days": 1},
-        {"name": "hot", "max_age_days": 29, "ttl_days": 2},
-        {"name": "recent", "max_age_days": 179, "ttl_days": 7},
-        {"name": "first_year", "max_age_days": 364, "ttl_days": 14},
-        {"name": "stable", "max_age_days": 1094, "ttl_days": 30},
-        {"name": "aged", "max_age_days": 3649, "ttl_days": 90},
-        {"name": "classic", "max_age_days": None, "ttl_days": 180},
-    ],
-    "UNKNOWN_TTL_DAYS": 30,
-    "TYPE_OVERRIDES": {
-        "BOOK": {"multiplier": 2.0, "classic_ttl_days": 365},
-        "ALBUM": {"classic_ttl_days": 365},
-        "TV_SHOW": {
-            "active_statuses": ["returning series", "in production"],
-            "active_ttl_days": 2,
-            "active_band": "hot",
-        },
-    },
-}
-
 DETAIL_RELATED_NAME = {
     ContentItem.ContentType.MOVIE: "movie_detail",
     ContentItem.ContentType.TV_SHOW: "tv_show_detail",
@@ -54,10 +32,7 @@ DETAIL_RELATED_NAME = {
 
 
 def get_refresh_policy_settings() -> Dict[str, Any]:
-    config = getattr(settings, "CONTENT_REHYDRATION_POLICY", None)
-    if not config:
-        return DEFAULT_POLICY
-    return config
+    return settings.CONTENT_REHYDRATION_POLICY
 
 
 def compute_refresh_policy(
@@ -124,34 +99,6 @@ def build_refresh_due_at_expression(
         last_refreshed_field + ttl_expr,
         output_field=DateTimeField(),
     )
-
-
-def build_age_band_expression(content_type: str, *, related_name: Optional[str] = None):
-    related_name = related_name or DETAIL_RELATED_NAME[content_type]
-    release_date_field = f"{related_name}__release_date"
-    status_field = f"{related_name}__status"
-    config = get_refresh_policy_settings()
-
-    whens = []
-    active_statuses = _active_statuses(content_type, config)
-    if active_statuses:
-        whens.append(
-            When(
-                Q(**{f"{release_date_field}__isnull": False})
-                & Q(**{f"{status_field}__isnull": False})
-                & Q(**{f"{status_field}__iregex": _regex_union(active_statuses)}),
-                then=Value(
-                    config["TYPE_OVERRIDES"][content_type]["active_band"],
-                ),
-            )
-        )
-
-    whens.append(When(**{f"{release_date_field}__isnull": True}, then=Value("unknown")))
-    for band in config["BANDS"]:
-        condition = _band_when(release_date_field, band)
-        whens.append(When(condition, then=Value(band["name"])))
-
-    return Case(*whens, default=Value("classic"))
 
 
 def _build_ttl_expression(content_type: str, related_name: str):

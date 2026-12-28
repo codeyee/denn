@@ -12,7 +12,7 @@ import (
 func TestHealthCheck(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.GET("/health", HealthCheck)
+	r.GET("/health", NewHandler(nil).HealthCheck)
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("GET", "/health", nil)

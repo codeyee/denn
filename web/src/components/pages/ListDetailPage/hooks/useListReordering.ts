@@ -91,11 +91,11 @@ export function useListReordering({
       const items = fullItems ?? (await ensureFullItems());
       setOriginalItems(items);
       setReorderItems(items);
-      enterReorderMode(listId);
+      enterReorderMode();
     } finally {
       setReorderPreparing(false);
     }
-  }, [ensureFullItems, enterReorderMode, fullItems, listId]);
+  }, [ensureFullItems, enterReorderMode, fullItems]);
 
   const handleCancelReorder = useCallback(() => {
     setActiveId(null);

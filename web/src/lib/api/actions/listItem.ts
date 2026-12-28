@@ -1,7 +1,5 @@
 import { api } from "../api";
 import {
-    buildFlexFieldsQuery,
-    buildQueryString,
     addPaginationParams,
     addCountryParam,
 } from "../utils/queryParams";
@@ -66,20 +64,11 @@ function buildListItemQuery(
     const params = new URLSearchParams();
     addPaginationParams(params, { page, pageSize });
 
-    const flexFieldsQuery = buildFlexFieldsQuery({
-        fields: options.fields ? options.fields.split(",") : undefined,
-        expand: options.expand ? options.expand.split(",") : undefined,
-        omit: options.omit ? options.omit.split(",") : undefined,
-        sourceFields: options.source_fields
-            ? options.source_fields.split(",")
-            : undefined,
-    });
-
-    if (flexFieldsQuery) {
-        const flexParams = new URLSearchParams(flexFieldsQuery);
-        flexParams.forEach((value, key) => {
-            params.append(key, value);
-        });
+    if (options.fields) params.append("fields", options.fields);
+    if (options.expand) params.append("expand", options.expand);
+    if (options.omit) params.append("omit", options.omit);
+    if (options.source_fields) {
+        params.append("source_fields", options.source_fields);
     }
 
     addCountryParam(params, options.country);
@@ -115,18 +104,6 @@ export const listItemActions = {
         );
     },
 
-    get: (
-        listId: number,
-        itemId: number,
-        country?: string
-    ): Promise<ListItem> => {
-        const query = buildQueryString({ addCountry: true, country });
-        return api.get<ListItem>(
-            `/content/lists/${listId}/items/${itemId}/${query}`,
-            true
-        );
-    },
-
     create: (
         listId: number,
         item: ListItemCreate,
@@ -137,18 +114,6 @@ export const listItemActions = {
         const query = params.toString();
         return api.post<ListItem>(
             `/content/lists/${listId}/items/${query ? `?${query}` : ""}`,
-            item,
-            true
-        );
-    },
-
-    update: (
-        listId: number,
-        itemId: number,
-        item: Partial<ListItem>
-    ): Promise<ListItem> => {
-        return api.put<ListItem>(
-            `/content/lists/${listId}/items/${itemId}/`,
             item,
             true
         );
@@ -171,24 +136,6 @@ export const listItemActions = {
             `/content/lists/${listId}/items/${itemId}/`,
             true
         ) as Promise<void>;
-    },
-
-    move: (
-        listId: number,
-        itemId: number,
-        position: number,
-        page?: number,
-        pageSize?: number
-    ): Promise<PaginatedListItemList> => {
-        const params = new URLSearchParams();
-        params.append("position", String(position));
-        addPaginationParams(params, { page, pageSize });
-
-        return api.post<PaginatedListItemList>(
-            `/content/lists/${listId}/items/${itemId}/move/?${params}`,
-            {},
-            true
-        );
     },
 
     applySortAsListOrder: (

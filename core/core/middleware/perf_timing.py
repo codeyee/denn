@@ -67,7 +67,7 @@ def perf_start_request() -> None:
 
 
 def perf_end_request() -> dict[str, Any]:
-    """Snapshot and clear per-request proxy counters."""
+    """Snapshot the per-request proxy counters and stop recording."""
     metrics = {
         "proxy_calls": getattr(_perf_local, "proxy_calls", 0),
         "proxy_time_ms": round(getattr(_perf_local, "proxy_time_ms", 0.0), 2),
@@ -77,12 +77,6 @@ def perf_end_request() -> dict[str, Any]:
         "provider_fetches": getattr(_perf_local, "provider_fetches", 0),
     }
     _perf_local.active = False
-    _perf_local.proxy_calls = 0
-    _perf_local.proxy_time_ms = 0.0
-    _perf_local.data_fresh = 0
-    _perf_local.data_stale = 0
-    _perf_local.data_missing = 0
-    _perf_local.provider_fetches = 0
     return metrics
 
 
@@ -163,12 +157,7 @@ class PerfTimingMiddleware:
             request._perf_metrics = {  # type: ignore[attr-defined]
                 "query_count": query_count,
                 "db_time_ms": round(db_time_ms, 2),
-                "proxy_calls": proxy_metrics["proxy_calls"],
-                "proxy_time_ms": proxy_metrics["proxy_time_ms"],
-                "data_fresh": proxy_metrics["data_fresh"],
-                "data_stale": proxy_metrics["data_stale"],
-                "data_missing": proxy_metrics["data_missing"],
-                "provider_fetches": proxy_metrics["provider_fetches"],
+                **proxy_metrics,
             }
 
         return response

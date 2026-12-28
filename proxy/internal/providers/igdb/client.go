@@ -16,13 +16,12 @@ import (
 )
 
 const (
-	AuthURL        = "https://id.twitch.tv/oauth2/token"
-	BaseURL        = "https://api.igdb.com/v4"
-	authBase       = "https://id.twitch.tv"
-	authPath       = "/oauth2/token"
-	TokenKey       = "auth:igdb:token"
-	TokenExpiryKey = "auth:igdb:expiry"
-	TokenBuffer    = 5 * time.Minute
+	AuthURL     = "https://id.twitch.tv/oauth2/token"
+	BaseURL     = "https://api.igdb.com/v4"
+	authBase    = "https://id.twitch.tv"
+	authPath    = "/oauth2/token"
+	TokenKey    = "auth:igdb:token"
+	TokenBuffer = 5 * time.Minute
 )
 
 type Client struct {
@@ -99,10 +98,8 @@ func NewClient(clientID, clientSecret string, cache clients.Cache, opts ...clien
 }
 
 // getAuthHeaders returns the per-request headers for IGDB API calls. On token
-// failure we now send a deterministic invalid Authorization so IGDB responds
-// with 401, which BaseClient classifies and the service layer turns into
-// ErrProviderAuth — instead of the previous silent partial-headers degradation
-// that produced random 400s.
+// failure we send an invalid Authorization so IGDB always responds with 401,
+// which the service layer turns into ErrProviderAuth.
 func (c *Client) getAuthHeaders() map[string]string {
 	token, err := c.getOrRefreshToken()
 	if err != nil {
