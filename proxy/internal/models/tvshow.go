@@ -56,13 +56,8 @@ func (s *Season) ToResponse() SeasonResponse {
 		Episodes:         s.Episodes,
 	}
 
-	if s.Images != nil {
-		resp.Images = s.Images.ToList(DefaultImagesSize)
-	}
-
-	if s.Platforms != nil {
-		resp.Platforms = s.Platforms
-	}
+	resp.Images = s.Images.ToList(DefaultImagesSize)
+	resp.Platforms = s.Platforms
 
 	return resp
 }
@@ -134,14 +129,8 @@ func (tv *TVShow) ToResponse() TVShowResponse {
 		Certifications:   tv.Certifications,
 	}
 
-	if tv.Images != nil {
-		resp.Images = tv.Images.ToList(DefaultImagesSize)
-	}
-
-	if tv.Platforms != nil {
-		resp.Platforms = tv.Platforms
-	}
-
+	resp.Images = tv.Images.ToList(DefaultImagesSize)
+	resp.Platforms = tv.Platforms
 	if len(tv.Seasons) > 0 {
 		resp.Seasons = make([]SeasonResponse, len(tv.Seasons))
 

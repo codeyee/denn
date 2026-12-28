@@ -11,10 +11,6 @@ type SpotifyAlbumPage struct {
 	Offset int            `json:"offset"`
 }
 
-type SpotifyNewReleasesResponse struct {
-	Albums SpotifyAlbumPage `json:"albums"`
-}
-
 type SpotifyAlbum struct {
 	ID           string              `json:"id"`
 	Name         string              `json:"name"`

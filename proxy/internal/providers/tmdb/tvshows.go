@@ -10,10 +10,6 @@ import (
 	servicecommon "github.com/codeyee/denn-proxy/internal/services/common"
 )
 
-func (c *Client) SearchTVShows(ctx context.Context, query string, page int) (*clients.Response, error) {
-	return c.SearchTVShowsWithAdult(ctx, query, page, false)
-}
-
 func (c *Client) SearchTVShowsWithAdult(
 	ctx context.Context,
 	query string,

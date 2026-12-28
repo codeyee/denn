@@ -28,21 +28,17 @@ type TmdbSearchResponse struct {
 }
 
 type TmdbSearchResult struct {
-	ID               int     `json:"id"`
-	Adult            bool    `json:"adult"`
-	Title            string  `json:"title"`
-	Name             string  `json:"name"`
-	OriginalTitle    string  `json:"original_title"`
-	OriginalName     string  `json:"original_name"`
-	Overview         string  `json:"overview"`
-	PosterPath       *string `json:"poster_path"`
-	BackdropPath     *string `json:"backdrop_path"`
-	ReleaseDate      string  `json:"release_date"`
-	FirstAirDate     string  `json:"first_air_date"`
-	MediaType        string  `json:"media_type"`
-	VoteAverage      float64 `json:"vote_average"`
-	Popularity       float64 `json:"popularity"`
-	OriginalLanguage string  `json:"original_language"`
+	ID            int     `json:"id"`
+	Adult         bool    `json:"adult"`
+	Title         string  `json:"title"`
+	Name          string  `json:"name"`
+	OriginalTitle string  `json:"original_title"`
+	OriginalName  string  `json:"original_name"`
+	Overview      string  `json:"overview"`
+	PosterPath    *string `json:"poster_path"`
+	BackdropPath  *string `json:"backdrop_path"`
+	ReleaseDate   string  `json:"release_date"`
+	FirstAirDate  string  `json:"first_air_date"`
 }
 
 type TmdbMovieDetail struct {

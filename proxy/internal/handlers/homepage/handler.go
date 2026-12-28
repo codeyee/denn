@@ -289,13 +289,9 @@ func (h *Handler) singleflight(
 }
 
 func homepageTimeoutResponse(err error) map[string]ContentResult {
-	message := "homepage aggregate budget exhausted"
-	if err != nil {
-		message = err.Error()
-	}
 	response := make(map[string]ContentResult, len(allKeys))
 	for _, key := range allKeys {
-		response[key] = errorResult(message)
+		response[key] = errorResult(err.Error())
 	}
 	return response
 }
@@ -311,9 +307,6 @@ func bucketContext(parent context.Context) (context.Context, context.CancelFunc)
 // payload. Country must be in the key because the (now-leaner) preview
 // payloads still contain country-specific provider hints in some buckets.
 func homepageCacheKey(page, limit int, country string) string {
-	if country == "" {
-		country = "US"
-	}
 	return fmt.Sprintf(
 		"homepage:v4:adult-exclude:future-24h:p%d:l%d:c%s",
 		page,
@@ -542,10 +535,6 @@ func (h *Handler) enrichTVShows(ctx context.Context, td trendingData, country st
 }
 
 func (h *Handler) enrichGames(_ context.Context, td trendingData) ContentResult {
-	if len(td.items) == 0 {
-		return successResult([]any{}, td.metadata)
-	}
-
 	// trending phase already fetched full models; just shape them.
 	games, _ := td.prefetched.([]models.Game)
 	detailMap := make(map[string]models.GameResponse, len(games))

@@ -11,11 +11,6 @@ import (
 // ClassifyStatus maps an upstream HTTP status code to the appropriate
 // sentinel error from the clients package, prefixed with the provider label
 // so logs identify the source. Returns nil for 2xx responses.
-//
-// The previous implementation duplicated this ladder across the games,
-// spotify, books and tmdb services; keeping a single source ensures that
-// when we add a new classified sentinel (e.g. ErrUpstreamExhausted variants)
-// every service picks it up automatically.
 func ClassifyStatus(provider string, status int) error {
 	switch {
 	case status >= 200 && status < 300:

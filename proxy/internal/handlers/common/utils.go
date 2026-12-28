@@ -1,6 +1,8 @@
 package common
 
 import (
+	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 
@@ -59,6 +61,36 @@ func ParseIDs(s string) ([]int, error) {
 	}
 
 	return ids, nil
+}
+
+// ParseBulkIDs reads the "ids" query parameter. When it is missing, malformed or
+// too long it writes the error response and returns false.
+func ParseBulkIDs(c *gin.Context, maxIDs int) ([]int, bool) {
+	idsParam := c.Query("ids")
+
+	if idsParam == "" {
+		RespondError(c, http.StatusBadRequest, CodeMissingParameter, "ids parameter is required")
+		return nil, false
+	}
+
+	ids, err := ParseIDs(idsParam)
+
+	if err != nil {
+		RespondError(c, http.StatusBadRequest, CodeInvalidParameter, "invalid ids format, expected comma-separated integers")
+		return nil, false
+	}
+
+	if len(ids) == 0 {
+		RespondError(c, http.StatusBadRequest, CodeMissingParameter, "at least one id is required")
+		return nil, false
+	}
+
+	if len(ids) > maxIDs {
+		RespondError(c, http.StatusBadRequest, CodeLimitExceeded, fmt.Sprintf("maximum %d ids allowed per request", maxIDs))
+		return nil, false
+	}
+
+	return ids, true
 }
 
 func ParseStringIDs(s string) []string {
